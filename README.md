@@ -22,6 +22,10 @@ Studio: **Spin Slaughter** · available across Stake's platforms — **stake.com
 
 It's a **social-casino** title — play is in Stake Cash / Gold Coins (`SC` / `GC`), no real-money wagering.
 
+## Gameplay
+
+![Sushi Slice — mystery tiles, the Slice multiplier meter, and the chef mascot](assets/screenshot.png)
+
 ## Game facts
 
 | | |
