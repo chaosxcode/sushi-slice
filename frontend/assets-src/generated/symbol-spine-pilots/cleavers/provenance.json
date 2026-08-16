@@ -1,0 +1,18 @@
+{
+  "rig": "cleavers",
+  "source": "public/assets/symbols/H4.webp",
+  "source_sha256": "2f377eb27650518d8703c9b1b93ad246d2a5eeb4ebf7e2175825cbbc05083c35",
+  "runtime": "Spine 4.2.101 JSON + atlas",
+  "animations": [
+    "assemble",
+    "clack"
+  ],
+  "layers": [
+    "glint",
+    "left",
+    "right"
+  ],
+  "notes": [
+    "Each cleaver is an independent rigid attachment with a clash glint slot."
+  ]
+}

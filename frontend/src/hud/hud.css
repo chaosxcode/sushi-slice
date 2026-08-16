@@ -1,0 +1,489 @@
+/* ============================================================================
+   HACKSAW UI KIT · HUD BAR — PORTABLE CHROME
+   The persistent control bar as shipped in Paint Possession (651115a, Task #9),
+   with that game's palette factored out. Load order:
+
+       @import "../TOKENS.css";          -- sizes, radii, motion, type scale
+       @import "./hud.css";              -- THIS FILE: structure. No colours.
+       @import "./theme-<yourgame>.css"; -- the only file naming a colour
+
+   (Load order above deliberately avoids inline comment markers: CSS has no
+   nested comments, so a comment-close sequence inside this header would end it
+   early and PostCSS then rejects the whole file. The kit's own copy still has
+   that bug - UPSTREAM FIX NEEDED in hacksaw-ui-kit/hud/hud.css.)
+
+   PORTABLE CHROME = every rule in this file. THEME = every value it reads from
+   a token. Not one literal colour is declared here; the only literals are
+   geometry (percentages of a control's own box) and the two shadow recipes,
+   which are opacity on black and read correctly on any art.
+
+   HOST CONTRACTS — see hud.html's header. In short: set `body.landscape`
+   yourself, publish `--frame-x` / `--frame-w`, and toggle `body.busy` and
+   `body.menu-open`. `body.popout` is optional.
+
+   ⚠️ TWO TRAPS ARE BAKED IN AS RULES. Read HUD_BAR_BLUEPRINT.md before you
+   change a size here; both cost a build the first time.
+   ============================================================================ */
+
+/* ---- shared plumbing -------------------------------------------------- */
+/* Every glyph is a <use> into the sprite, filled through `currentColor`. */
+.ic {
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: inherit;
+}
+.barbtn {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--text);
+  flex: 0 0 auto;
+  transition: transform var(--dur-press) var(--ease-ui),
+              background var(--dur-ui) var(--ease-ui),
+              opacity var(--dur-ui) var(--ease-ui);
+}
+.barbtn:active:not(:disabled) {
+  transform: scale(var(--press-scale));
+}
+
+/* ==========================================================================
+   THE RESERVED BAND.
+
+   `#controls` is what your layout solver MEASURES to decide where the board
+   ends. It is deliberately TALLER than the dark seat, because the SPIN disc
+   overflows the seat upward and the board must clear the DISC, not the seat
+   it pokes out of. Portrait height is content-derived, so a measurement can
+   never disagree with what is drawn.
+   ========================================================================== */
+#controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-hud);
+  padding: clamp(2px, 0.9vw, 7px) var(--bar-pad) calc(var(--bar-pad) + var(--safe-b));
+  background: none;   /* PORTRAIT: no band at all. */
+  overflow: visible;
+}
+body.landscape #controls {
+  /* FIXED: seat + the spin's overflow above and below it + 8px of air. */
+  height: calc(var(--bar-h) + var(--spin-over) * 2 + 8px + var(--safe-b));
+  padding: 0;
+}
+
+/* ==========================================================================
+   THE BAR — portrait grid / landscape cluster.
+
+   PORTRAIT: six equal columns. That is what puts the SPIN dead-centre of the
+   SCREEN (`1 / -1` + `justify-self:center`) with PLAY AMOUNT exactly under it
+   (cols 3–4), BALANCE at 1/6 and the third readout at 5/6.
+
+   LANDSCAPE: one thin rounded cluster centred on the BOARD (`--frame-x` +
+   half `--frame-w`), sized to the board's frame.
+
+   ⚠️ TRAP 1 — the dark seat must be a FIXED height, never `min-height`. A tall
+   child (the SPIN) stretches a `min-height` seat and it will never look thin
+   however small you set the token. On a wide stage the visible dark block is
+   NOT a full-width band — it is THIS cluster, so the cluster is what needs the
+   fixed height. Fixing only an outer band leaves desktop thick. When "it is
+   still not thin", MEASURE with `getBoundingClientRect` on the seat and the
+   spin; do not eyeball it.
+   ========================================================================== */
+#bar {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  grid-template-rows: var(--spin-d) auto;
+  row-gap: clamp(4px, 1.6vw, 11px);
+  align-items: center;
+  overflow: visible;
+}
+body.landscape #bar {
+  position: absolute;
+  bottom: calc(var(--safe-b) + var(--spin-over) + 4px);
+  left: calc(var(--frame-x) + var(--frame-w) / 2);
+  transform: translateX(-50%);
+  height: var(--bar-h);          /* FIXED HEIGHT — the whole point. */
+  display: flex;
+  align-items: center;
+  gap: var(--bar-gap);
+  width: max-content;
+  /* Seats under the board, at least as wide as it. Capped so the coin that
+     hangs off the left edge can never be pushed off-screen. */
+  min-width: min(
+    calc(var(--frame-w) * 0.97),
+    calc(100vw - (var(--coin-d) + var(--coin-gap) + 12px) * 2)
+  );
+  max-width: calc(100vw - (var(--coin-d) + var(--coin-gap) + 12px) * 2);
+  padding: 0 clamp(10px, 1.1vw, 20px);
+  background: var(--seat);
+  border-radius: var(--r-seat);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.5);
+  box-sizing: border-box;
+}
+
+/* The flex spacer that opens the middle of the landscape cluster. In portrait
+   the bar is a grid and an extra item would claim a cell. */
+.bar-spacer { display: none; }
+body.landscape .bar-spacer {
+  display: block;
+  flex: 1 1 auto;
+  min-width: clamp(10px, 2vw, 40px);
+}
+
+/* Stepper glyph swap: chevrons inside the landscape chip, big −/+ flanking the
+   portrait spin. Same two buttons, same two IDs, same handlers. */
+.stepper .ic { display: none; }
+.stepper .ic-big { display: block; }
+body.landscape .stepper .ic { display: block; }
+body.landscape .stepper .ic-big { display: none; }
+
+/* ---- GET BONUS coin ---------------------------------------------------- */
+/* Hangs OUTSIDE the cluster on the left in landscape. `right:100%` is measured
+   off the SEAT, so it can never overlap the seat and never needs to know how
+   wide the seat came out. Portrait parks it top-left, above the readouts. */
+.coinbtn {
+  width: var(--coin-d);
+  height: var(--coin-d);
+  padding: 0;
+  border-radius: 50%;
+  grid-area: 1 / 1 / 2 / 2;
+  justify-self: start;
+  align-self: start;
+  z-index: 6;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.55));
+}
+.coinbtn svg { display: block; width: 100%; height: 100%; }
+body.landscape .coinbtn {
+  position: absolute;
+  right: 100%;
+  margin-right: var(--coin-gap);
+  top: 50%;
+  transform: translateY(-50%);
+}
+body.landscape .coinbtn:active:not(:disabled) {
+  transform: translateY(-50%) scale(var(--press-scale));
+}
+
+/* ---- hamburger --------------------------------------------------------- */
+/* ⚠️ TRAP 2 — NEVER size these controls with `padding: N%`. A percentage padding
+   resolves against the CONTAINING BLOCK's width, not the button's own. On the
+   flex cluster that rendered a 92px spin disc at 215px, blew past the seat's
+   max-width, and squeezed the balance readout to a width of exactly 0. Every
+   glyph below is sized as a percentage of ITS OWN BUTTON (`width: N%` on the
+   child), which is what a child's percentage actually means. */
+.hambtn {
+  width: var(--ham-d);
+  height: var(--ham-d);
+  border-radius: 50%;
+  grid-area: 1 / 1 / 2 / 2;
+  justify-self: start;
+  align-self: end;
+  background: var(--glass-w);
+}
+.hambtn .ic { width: 54%; height: 54%; }
+body.landscape .hambtn {
+  background: none;
+  border-radius: var(--r-btn);
+  align-self: center;
+}
+body.landscape .hambtn .ic { width: 100%; height: 100%; }
+
+/* ---- readouts ---------------------------------------------------------- */
+.ro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.06;
+  min-width: 0;
+  /* No band on portrait, so the type carries its own contrast. */
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+}
+.ro-k {
+  font-size: var(--fs-bar-k);
+  letter-spacing: var(--ls-caps);
+  text-transform: uppercase;
+  color: var(--bar-dim);
+  white-space: nowrap;
+}
+.ro-v {
+  font-size: var(--fs-bar-v);
+  font-weight: var(--w-value);
+  color: var(--text);
+  white-space: nowrap;
+}
+.ro.win .ro-v { color: var(--accent-win); }
+#ro-balance { grid-area: 2 / 1 / 3 / 3; }
+#ro-win,
+#ro-total { grid-area: 2 / 5 / 3 / 7; }
+body.landscape .ro {
+  align-items: flex-start;
+  text-shadow: none;
+  /* Never let the balance be squeezed to zero when the cluster hits max-width. */
+  flex: 0 0 auto;
+}
+
+/* ---- PLAY AMOUNT chip + stepper ---------------------------------------- */
+/* Landscape: the only boxed cluster besides the spin (UI-BIBLE §1.1).
+   Portrait: `display:contents` dissolves the chip so its parts become grid
+   items of #bar — the value drops to the readout row and the two stepper
+   buttons become the big −/+ that flank the spin. */
+.playamt { display: contents; }
+.stepper { display: contents; }
+.amtbox {
+  position: relative;
+  grid-area: 2 / 3 / 3 / 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.06;
+  min-width: 0;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+}
+body.landscape .playamt {
+  display: flex;
+  align-items: stretch;
+  height: var(--chip-h);
+  background: var(--chip-face);
+  border-radius: var(--r-box);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+body.landscape .stepper {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding-right: clamp(4px, 0.5vw, 9px);
+}
+body.landscape .amtbox {
+  display: flex;
+  align-items: flex-start;
+  /* The active-field underline lives in the bottom of the chip, so the
+     label+value block is centred in what is LEFT — otherwise the value sits
+     on the line. */
+  padding: 0 clamp(10px, 1.1vw, 18px) calc(var(--chip-h) * 0.18);
+  min-width: clamp(84px, 10vw, 150px);
+  text-shadow: none;
+}
+/* The white active-field underline under the value. A HAIRLINE, not the 3px bar
+   the first trace recorded. */
+body.landscape .amtbox::after {
+  content: '';
+  position: absolute;
+  left: clamp(10px, 1.1vw, 18px);
+  right: clamp(10px, 1.1vw, 18px);
+  bottom: 12%;
+  height: max(2px, calc(var(--bar-h) * 0.042));
+  border-radius: 2px;
+  background: var(--text);
+}
+
+/* PORTRAIT: the two stepper buttons are the big − and + either side of the
+   spin. The margin parks each one against the disc's edge, which is exactly
+   how the phone reference reads. */
+#btn-bet-down,
+#btn-bet-up {
+  width: var(--step-d);
+  height: var(--step-d);
+  border-radius: 26%;
+  background: var(--glass-w);
+  grid-row: 1;
+}
+.stepper .ic-big { width: 80%; height: 80%; }
+#btn-bet-down {
+  grid-column: 1 / 4;
+  justify-self: end;
+  margin-right: calc(var(--spin-d) / 2 - 2px);
+}
+#btn-bet-up {
+  grid-column: 4 / 7;
+  justify-self: start;
+  margin-left: calc(var(--spin-d) / 2 - 2px);
+}
+body.landscape #btn-bet-down,
+body.landscape #btn-bet-up {
+  width: var(--chev-w);
+  height: calc(var(--chev-w) * 0.86);
+  margin: 0;
+  border-radius: 5px;
+  background: none;
+}
+body.landscape .stepper .ic { width: 92%; height: 92%; }
+@media (hover: hover) {
+  body.landscape #btn-bet-down:hover:not(:disabled),
+  body.landscape #btn-bet-up:hover:not(:disabled) {
+    background: var(--glass-w-hover);
+  }
+}
+
+/* ---- SPIN disc --------------------------------------------------------- */
+/* The hero control. Landscape: a near-black face that OVERFLOWS the seat
+   upward. Portrait: a big translucent disc, horizontally centred on the
+   SCREEN — spanning the whole grid row is what centres it, and centring it is
+   the point. */
+.spin {
+  grid-area: 1 / 1 / 2 / 7;
+  justify-self: center;
+  width: var(--spin-d);
+  height: var(--spin-d);
+  border-radius: 50%;
+  background: var(--glass-w);
+  z-index: 5;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+/* The traced reload arrow fills ~75% of its 24-unit viewBox, and the reference
+   draws it at ~80% of the disc (measured 82/100 desktop, 251/320 portrait —
+   NOT the 56% the first trace recorded). 106% of the button lands it there. */
+.spin .ic { width: 106%; height: 106%; }
+body.landscape .spin {
+  background: var(--spin-face);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55), inset 0 0 0 2px var(--glass-w-rim);
+}
+/* A slow turn while a round runs — the glyph IS a reload arrow. */
+body.busy .spin { opacity: 0.72; }
+body.busy .spin .ic-spin { animation: barSpin 1.1s linear infinite; }
+@keyframes barSpin { to { transform: rotate(360deg); } }
+
+/* ---- autoplay ---------------------------------------------------------- */
+.autobtn {
+  width: var(--auto-d);
+  height: var(--auto-d);
+  border-radius: 50%;
+  grid-area: 1 / 6 / 2 / 7;
+  justify-self: end;
+  align-self: end;
+  background: var(--glass-w);
+}
+/* Autoplay is 0.55× the spin with a SMALL glyph in a generous tap target:
+   measured 26px of glyph inside a ~55px control on the desktop reference. */
+.autobtn .ic { width: 62%; height: 62%; }
+body.landscape .autobtn { background: none; align-self: center; }
+.autobtn .ic-close { display: none; }
+.autobtn.on .ic-auto { display: none; }
+.autobtn.on .ic-close { display: block; }
+.autobtn.on { color: var(--accent-win); }
+
+/* ==========================================================================
+   MENU POPOVER (UI-BIBLE §1.3)
+   Solid panel anchored bottom-left, rising out of the hamburger, rounded top
+   corners, NO full-screen scrim — the board stays bright beside it. Home of
+   every control the thin bar has no slot for.
+   ========================================================================== */
+#menu-pop {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  margin-bottom: 8px;
+  z-index: var(--z-pop);
+  width: clamp(206px, 62vw, 288px);
+  max-height: 60vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 8px 0;
+  border-radius: var(--r-panel);
+  background: var(--panel-a);
+  box-shadow: 0 -8px 34px rgba(0, 0, 0, 0.6);
+  transform-origin: bottom left;
+  animation: popIn var(--dur-ui) var(--ease-ui);
+}
+body.landscape #menu-pop {
+  left: clamp(6px, 0.8vw, 14px);
+  bottom: calc(100% + 10px);
+  width: clamp(206px, 20vw, 288px);
+}
+@keyframes popIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+}
+.pop-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: clamp(7px, 1.7vh, 14px) clamp(14px, 2vw, 22px);
+  color: var(--text);
+  font-size: clamp(12px, 3.2vw, 16px);
+  font-weight: var(--w-semi);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  text-align: left;
+  white-space: nowrap;
+}
+.pop-row .circ {
+  width: clamp(28px, 8vw, 38px);
+  height: clamp(28px, 8vw, 38px);
+  min-width: clamp(28px, 8vw, 38px);
+  border-radius: 50%;
+  border: 1.7px solid var(--hairline-strong);
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+.pop-row .circ .ic { width: 56%; height: 56%; }
+@media (hover: hover) {
+  .pop-row:hover:not(:disabled) { background: var(--glass-w-soft); }
+}
+.pop-row:active:not(:disabled) { background: var(--glass-w-press); }
+/* Toggle state is the SLASH on the glyph, never a dimmed label (UI-BIBLE §1.2).
+   A toggle with no slashed twin uses `.lit` — the accent ring — instead. */
+.pop-row .ic-off { display: none; }
+.pop-row.off .ic-on { display: none; }
+.pop-row.off .ic-off { display: block; }
+.pop-row.lit { color: var(--accent-on); }
+.pop-row.lit .circ { border-color: var(--accent-on-ring); }
+.pop-row[hidden] { display: none; }
+
+/* ☰ ↔ ✕ on the bar while the popover is open. */
+#btn-menu .ic-close { display: none; }
+body.menu-open #btn-menu .ic-bars { display: none; }
+body.menu-open #btn-menu .ic-close { display: block; }
+
+/* ==========================================================================
+   MINI-PLAYER (`body.popout`) — the Stake pop-out / very short windows.
+   COMPRESS, NEVER REMOVE. This drops no control: everything below is a token
+   change and the DOM is identical to the phone's. The popover holds the only
+   entry points for Turbo and the ante bet, and the coin is the only one for
+   GET BONUS; deleting any of them makes a feature unreachable, which is a
+   review failure, not a layout choice.
+   ========================================================================== */
+body.popout {
+  --bar-h: 30px;
+  --spin-d: 40px;
+  --coin-d: 24px;
+  --step-d: 26px;
+  --ham-d: 22px;
+  --auto-d: 22px;
+  --chev-w: 13px;
+  --chip-h: 26px;
+  --fs-bar-k: 7px;
+  --fs-bar-v: 10px;
+  --bar-pad: 5px;
+  --bar-gap: 6px;
+  --coin-gap: 5px;
+}
+body.popout.landscape {
+  --spin-over: max(0px, calc((var(--spin-d) - var(--bar-h)) / 2));
+}
+body.popout #bar { row-gap: 3px; }
+body.popout.landscape #bar { border-radius: 10px; padding: 0 7px; }
+body.popout .pop-row { padding: 5px 10px; font-size: 10px; gap: 8px; }
+body.popout .pop-row .circ { width: 20px; height: 20px; min-width: 20px; }
+body.popout #menu-pop { width: 150px; padding: 4px 0; }
+
+/* Very short landscape windows trim the seat further, again by token only. */
+@media (max-height: 420px) {
+  body.landscape:not(.popout) { --bar-h: clamp(38px, 12.5vh, 52px); }
+}
+
+/* The HUD is inert while the game is blocked or replaying a round. */
+body.blocked #controls { filter: saturate(0.3); pointer-events: none; }
+body.replay-mode #controls { opacity: 0.4; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  #menu-pop { animation: none; }
+  body.busy .spin .ic-spin { animation: none; }
+}

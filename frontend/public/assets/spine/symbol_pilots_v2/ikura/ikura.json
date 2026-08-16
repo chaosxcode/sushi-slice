@@ -1,0 +1,215 @@
+{
+  "skeleton": {
+    "hash": "ff923c2fe3c07e36",
+    "spine": "4.2.101",
+    "x": -256,
+    "y": -256,
+    "width": 512,
+    "height": 512,
+    "images": "./",
+    "audio": ""
+  },
+  "bones": [
+    {
+      "name": "root",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "bowl",
+      "x": 0,
+      "y": 0,
+      "parent": "root"
+    },
+    {
+      "name": "roe",
+      "x": 0,
+      "y": 0,
+      "parent": "root"
+    }
+  ],
+  "slots": [
+    {
+      "name": "bowl",
+      "bone": "bowl",
+      "attachment": "bowl"
+    },
+    {
+      "name": "roe",
+      "bone": "roe",
+      "attachment": "roe"
+    }
+  ],
+  "skins": [
+    {
+      "name": "default",
+      "attachments": {
+        "bowl": {
+          "bowl": {
+            "x": 0.5,
+            "y": -99.0,
+            "width": 475,
+            "height": 266
+          }
+        },
+        "roe": {
+          "roe": {
+            "x": 1.0,
+            "y": 80.5,
+            "width": 470,
+            "height": 303
+          }
+        }
+      }
+    }
+  ],
+  "animations": {
+    "pour": {
+      "bones": {
+        "roe": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0,
+              "y": 165
+            },
+            {
+              "time": 0.38,
+              "x": 0,
+              "y": -9
+            },
+            {
+              "time": 0.54,
+              "x": 0,
+              "y": 7
+            },
+            {
+              "time": 0.7,
+              "x": 0,
+              "y": 0
+            }
+          ],
+          "scale": [
+            {
+              "time": 0,
+              "x": 0.76,
+              "y": 0.76
+            },
+            {
+              "time": 0.38,
+              "x": 1.08,
+              "y": 0.9
+            },
+            {
+              "time": 0.7,
+              "x": 1,
+              "y": 1
+            }
+          ]
+        },
+        "bowl": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 0.9,
+              "y": 0.9
+            },
+            {
+              "time": 0.38,
+              "x": 1.05,
+              "y": 0.94
+            },
+            {
+              "time": 0.7,
+              "x": 1,
+              "y": 1
+            }
+          ]
+        }
+      }
+    },
+    "bubble": {
+      "bones": {
+        "roe": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0,
+              "y": 0
+            },
+            {
+              "time": 0.9,
+              "x": 0,
+              "y": 4
+            },
+            {
+              "time": 1.8,
+              "x": 0,
+              "y": 0
+            },
+            {
+              "time": 2.7,
+              "x": 0,
+              "y": 4
+            },
+            {
+              "time": 3.6,
+              "x": 0,
+              "y": 0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": -0.8
+            },
+            {
+              "time": 1.8,
+              "value": 0.8
+            },
+            {
+              "time": 3.6,
+              "value": -0.8
+            }
+          ],
+          "scale": [
+            {
+              "time": 0,
+              "x": 1,
+              "y": 1
+            },
+            {
+              "time": 1.8,
+              "x": 1.018,
+              "y": 0.99
+            },
+            {
+              "time": 3.6,
+              "x": 1,
+              "y": 1
+            }
+          ]
+        },
+        "bowl": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 1,
+              "y": 1
+            },
+            {
+              "time": 1.8,
+              "x": 1.008,
+              "y": 0.994
+            },
+            {
+              "time": 3.6,
+              "x": 1,
+              "y": 1
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,218 @@
+{
+  "skeleton": {
+    "hash": "7bcca8074e94bba5",
+    "spine": "4.2.101",
+    "x": -256,
+    "y": -256,
+    "width": 512,
+    "height": 512,
+    "images": "./",
+    "audio": ""
+  },
+  "bones": [
+    {
+      "name": "root",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "rice",
+      "x": 0,
+      "y": 0,
+      "parent": "root"
+    },
+    {
+      "name": "egg",
+      "x": 0,
+      "y": 0,
+      "parent": "root"
+    },
+    {
+      "name": "strap",
+      "x": 0,
+      "y": 0,
+      "parent": "root"
+    }
+  ],
+  "slots": [
+    {
+      "name": "rice",
+      "bone": "rice",
+      "attachment": "rice"
+    },
+    {
+      "name": "egg",
+      "bone": "egg",
+      "attachment": "egg"
+    },
+    {
+      "name": "strap",
+      "bone": "strap",
+      "attachment": "strap"
+    }
+  ],
+  "skins": [
+    {
+      "name": "default",
+      "attachments": {
+        "rice": {
+          "rice": {
+            "x": 6.5,
+            "y": -78.0,
+            "width": 449,
+            "height": 220
+          }
+        },
+        "egg": {
+          "egg": {
+            "x": 0.0,
+            "y": 40.5,
+            "width": 476,
+            "height": 301
+          }
+        },
+        "strap": {
+          "strap": {
+            "x": 6.0,
+            "y": 7.0,
+            "width": 208,
+            "height": 346
+          }
+        }
+      }
+    }
+  ],
+  "animations": {
+    "wrap": {
+      "bones": {
+        "rice": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0,
+              "y": -110
+            },
+            {
+              "time": 0.42,
+              "x": 0,
+              "y": 7
+            },
+            {
+              "time": 0.65,
+              "x": 0,
+              "y": 0
+            }
+          ]
+        },
+        "egg": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0,
+              "y": 145
+            },
+            {
+              "time": 0.42,
+              "x": 0,
+              "y": -8
+            },
+            {
+              "time": 0.65,
+              "x": 0,
+              "y": 0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": -5
+            },
+            {
+              "time": 0.42,
+              "value": 1.5
+            },
+            {
+              "time": 0.65,
+              "value": 0
+            }
+          ]
+        },
+        "strap": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 1,
+              "y": 0.03
+            },
+            {
+              "time": 0.44,
+              "x": 1.04,
+              "y": 1.08
+            },
+            {
+              "time": 0.68,
+              "x": 1,
+              "y": 1
+            }
+          ]
+        }
+      }
+    },
+    "soft": {
+      "bones": {
+        "egg": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0,
+              "y": 0
+            },
+            {
+              "time": 1.25,
+              "x": 0,
+              "y": 3
+            },
+            {
+              "time": 2.5,
+              "x": 0,
+              "y": 0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": -0.7
+            },
+            {
+              "time": 1.25,
+              "value": 0.7
+            },
+            {
+              "time": 2.5,
+              "value": -0.7
+            }
+          ]
+        },
+        "rice": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 1,
+              "y": 1
+            },
+            {
+              "time": 1.25,
+              "x": 1.01,
+              "y": 0.99
+            },
+            {
+              "time": 2.5,
+              "x": 1,
+              "y": 1
+            }
+          ]
+        }
+      }
+    }
+  }
+}

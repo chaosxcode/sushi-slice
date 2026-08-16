@@ -1,0 +1,17 @@
+{
+  "rig": "soy",
+  "source": "public/assets/symbols/L2.webp",
+  "source_sha256": "74049a68b42ffbb2108fccb84e22e2a8b2539d34195a163ee000a0abe650493b",
+  "runtime": "Spine 4.2.101 JSON + atlas",
+  "animations": [
+    "cap_on",
+    "swim"
+  ],
+  "layers": [
+    "cap",
+    "fish"
+  ],
+  "notes": [
+    "Fish bottle and red cap are separate; the cap twists into place before a swimming idle."
+  ]
+}

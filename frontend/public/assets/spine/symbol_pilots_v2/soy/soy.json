@@ -1,0 +1,191 @@
+{
+  "skeleton": {
+    "hash": "2cf3562981fb43ee",
+    "spine": "4.2.101",
+    "x": -256,
+    "y": -256,
+    "width": 512,
+    "height": 512,
+    "images": "./",
+    "audio": ""
+  },
+  "bones": [
+    {
+      "name": "root",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "fish",
+      "x": 0,
+      "y": 0,
+      "parent": "root"
+    },
+    {
+      "name": "cap",
+      "x": -108.0,
+      "y": -94.0,
+      "parent": "fish"
+    }
+  ],
+  "slots": [
+    {
+      "name": "fish",
+      "bone": "fish",
+      "attachment": "fish"
+    },
+    {
+      "name": "cap",
+      "bone": "cap",
+      "attachment": "cap"
+    }
+  ],
+  "skins": [
+    {
+      "name": "default",
+      "attachments": {
+        "fish": {
+          "fish": {
+            "x": 45.5,
+            "y": 6.5,
+            "width": 367,
+            "height": 355
+          }
+        },
+        "cap": {
+          "cap": {
+            "x": -50.0,
+            "y": -12.5,
+            "width": 154,
+            "height": 159
+          }
+        }
+      }
+    }
+  ],
+  "animations": {
+    "cap_on": {
+      "bones": {
+        "fish": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 110,
+              "y": 40
+            },
+            {
+              "time": 0.42,
+              "x": -5,
+              "y": 0
+            },
+            {
+              "time": 0.64,
+              "x": 0,
+              "y": 0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 7
+            },
+            {
+              "time": 0.42,
+              "value": -1
+            },
+            {
+              "time": 0.64,
+              "value": 0
+            }
+          ]
+        },
+        "cap": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -95,
+              "y": 0
+            },
+            {
+              "time": 0.45,
+              "x": 7,
+              "y": 0
+            },
+            {
+              "time": 0.66,
+              "x": 0,
+              "y": 0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": -35
+            },
+            {
+              "time": 0.45,
+              "value": 9
+            },
+            {
+              "time": 0.66,
+              "value": 0
+            }
+          ]
+        }
+      }
+    },
+    "swim": {
+      "bones": {
+        "fish": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -2,
+              "y": 0
+            },
+            {
+              "time": 1,
+              "x": 3,
+              "y": 3
+            },
+            {
+              "time": 2,
+              "x": -2,
+              "y": 0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": -1.4
+            },
+            {
+              "time": 1,
+              "value": 1.4
+            },
+            {
+              "time": 2,
+              "value": -1.4
+            }
+          ]
+        },
+        "cap": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": -1
+            },
+            {
+              "time": 1,
+              "value": 1.8
+            },
+            {
+              "time": 2,
+              "value": -1
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,227 @@
+/* ============================================================================
+   HACKSAW UI KIT  ·  DESIGN TOKENS
+   Ground truth, in two layers:
+
+   · PANELS & OVERLAYS (menu content, autoplay popover, BONUS PLAY, GAME INFO)
+     were traced pixel-by-pixel from 10 "Le Prechaun" screenshots (2026-07-17).
+   · THE PERSISTENT CONTROL BAR was re-derived in 2026-08-06 from the OWNER'S
+     two "Le Santa" screenshots (desktop 1842x807, phone 1170x1794) and is now
+     the chrome that SHIPPED in Paint Possession at commit 651115a (Task #9).
+     Where the two references disagreed, Le Santa won — those are the shots the
+     owner pointed at. See UI-BIBLE §0 for the three deliberate divergences.
+
+   The sizes below are no longer estimates. They are the clamp()s a real,
+   shipped, QA'd game runs, measured off the screenshots in code (thresholded
+   bounding boxes + a per-row luminance step scan), never sampled by eye.
+
+   Import this file FIRST; never hard-code these values.
+   ---------------------------------------------------------------------------
+   Copy-swap rule (compliance): UI strings say PLAY (not bet), GET BONUS (not
+   buy), WINS (not pays), SC/coins (never $). Bake into content, not tokens.
+   ============================================================================ */
+
+:root {
+  /* ---- BRAND / GOLD (measured: selected pill #FFC529, ADVANCED #FFC637) ---- */
+  --gold:            #FFC529;   /* selected round-pill, ADVANCED pill */
+  --gold-2:          #FFB90A;
+  --gold-deep:       #F0A81A;
+  --gold-rim:        #B47908;   /* token emblem ring */
+  --gold-ink:        #2A1D02;   /* text ON gold (selected pill, ADVANCED) */
+  --ember:           #FF7A18;   /* coin candidate A ember rim */
+  --ember-deep:      #C23A05;
+
+  --cta-buy:         #FF6340;   /* "ACTIVATE" — paid feature-spin buy   (sampled #FF6340) */
+  --cta-buy-press:   #E24B2A;
+  --cta-play:        #47B04B;   /* "PLAY" — free-to-enter feature mode  (sampled #47B04B) */
+  --cta-play-press:  #369A3A;
+
+  /* ---- SURFACES (dark) ---------------------------------------------------
+     Panels are Le Prechaun's traced values; the BAR SEAT is Le Santa's. */
+  --panel:           #0D0D0D;   /* menu popover + autoplay popover body (sampled #0D0D0D, ~L13) */
+  --panel-a:         rgba(13,13,13,0.985);
+  --surface:         #262626;   /* +/- steppers, buy-amount steppers (sampled #262626) */
+  --surface-2:       #5E5E5E;   /* unselected round-count pill (sampled #5E5E5E–#6E6E6E) */
+  --hairline:        rgba(255,255,255,0.22); /* dividers, X-close ring */
+  --hairline-strong: rgba(255,255,255,0.32); /* the menu rows' icon circles */
+
+  /* ---- THE BAR'S OWN SURFACES -------------------------------------------
+     ⚠️ THE LANDSCAPE SEAT IS NOT TRANSPARENT. The earlier kit recorded, from
+     Le Prechaun, that Hacksaw seats controls straight on the art with no
+     scrim. Le Prechaun does. Le Santa does NOT: a luminance scan of a clean
+     column inside the bar reads 47 against 157 immediately below it — a
+     translucent black block, ~rgba(13,13,13,0.78). PORTRAIT still follows the
+     older doctrine exactly: no band at all, only the chip and the spin carry a
+     surface. If you want Le Prechaun's fully transparent seat back it is one
+     declaration: `--seat: transparent` and drop the cluster's box-shadow.     */
+  --seat:            rgba(13,13,13,0.78);   /* landscape cluster only */
+  --chip-face:       #262626;               /* PLAY AMOUNT chip */
+  --spin-face:       #101010;               /* SPIN disc, landscape */
+  --glass-w:         rgba(255,255,255,0.16);/* portrait control fills (no band to sit on) */
+  --glass-w-2:       rgba(255,255,255,0.26);
+  --glass-w-rim:     rgba(255,255,255,0.09);/* SPIN's inset hairline rim */
+  --glass-w-soft:    rgba(255,255,255,0.05);/* menu-row hover */
+  --glass-w-hover:   rgba(255,255,255,0.08);/* chevron hover */
+  --glass-w-press:   rgba(255,255,255,0.09);/* menu-row active */
+
+  /* ---- SCRIMS -----------------------------------------------------------
+     The bar has no full-width scrim in either orientation: landscape's dark
+     block is the CLUSTER (above), portrait has none.                        */
+  --scrim:           rgba(0,0,0,0.86); /* full-screen GAME INFO / HISTORY overlay (text-heavy → dark) */
+  --scrim-buy:       rgba(0,0,0,0.60); /* BONUS PLAY overlay: lighter so cards + game read through */
+  /* NOTE: the MENU is a solid popover with NO scrim — the board stays bright behind it. */
+
+  /* ---- TEXT -------------------------------------------------------------- */
+  --text:            #FFFFFF;   /* values, active labels, icons */
+  --text-dim:        #AEB4B9;   /* small caps labels in PANELS */
+  --bar-dim:         #B9BFC6;   /* small caps labels in the BAR (a hair warmer/brighter:
+                                   portrait has no band under them) */
+  --text-faint:      #6B7075;
+  --text-on-card:    #182430;   /* card titles + price on white cards */
+  --text-card-body:  #5A6572;   /* card description / volatility (italic) */
+
+  /* ---- TYPOGRAPHY --------------------------------------------------------
+     Saira (OFL-1.1, variable, self-hosted woff2) is the kit's reference face
+     and matches Hacksaw's DIN-adjacent engineered grotesque. `--font-display`
+     is a SEPARATE, THEME-OWNED slot for the numerals + the coin wordmark: the
+     shipped game points it at its own subset display face and adds 0 KB. If
+     you have no display face, point it at var(--font). See hud/theme-*.css.  */
+  --font: "Saira", "DIN Next", "Bahnschrift", "Roboto Condensed",
+          system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font);   /* THEME OVERRIDES THIS */
+
+  --w-thin:   300;   /* info body copy */
+  --w-reg:    400;   /* panel micro-labels */
+  --w-med:    500;   /* menu row labels in panels, pills */
+  --w-semi:   600;   /* headers, ADVANCED, popover rows */
+  --w-value:  700;   /* numeric readouts — the bar ships 700, not 600 */
+
+  /* type scale (fluid) — PANELS AND OVERLAYS */
+  --fs-label:  clamp(10px, 1.05vw, 12px);   /* panel caps labels */
+  --fs-value:  clamp(17px, 1.85vw, 23px);   /* panel values */
+  --fs-menu:   clamp(15px, 1.55vw, 18px);   /* menu row labels */
+  --fs-pill:   clamp(13px, 1.4vw, 15px);    /* round-count pills */
+  --fs-title:  clamp(17px, 2.0vw, 22px);    /* overlay titles (BONUS PLAY / GAME INFO) */
+  --fs-h:      clamp(14px, 1.5vw, 17px);    /* info gold section headings */
+  --fs-body:   clamp(12px, 1.35vw, 15px);   /* info body / card copy */
+  --ls-caps:   0.06em;
+
+  /* ---- SPACING (4px base) ------------------------------------------------ */
+  --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px;
+
+  /* ---- RADIUS ------------------------------------------------------------ */
+  --r-pill:  999px;   /* round-count pills, coin */
+  --r-card:  12px;    /* bonus-play cards */
+  --r-box:   12px;    /* PLAY AMOUNT chip, buy amount card */
+  --r-panel: 14px;    /* menu + autoplay popovers */
+  --r-seat:  16px;    /* the landscape control cluster */
+  --r-btn:   8px;     /* +/- steppers, ADVANCED pill, landscape hamburger */
+
+  /* ========================================================================
+     CONTROL SIZING — THE SHIPPED VALUES.
+
+     PORTRAIT IS THE BASE (mobile-first); `body.landscape` bumps below.
+     Landscape is expressed as FRACTIONS OF THE SEAT, portrait as fractions of
+     the VIEWPORT WIDTH, because that is how the two references actually scale:
+
+       landscape   seat 80px / 783px stage = 10.2vh
+                   spin 1.25x seat · coin 1.03x · chip 0.78x
+                   autoplay 0.69x · hamburger 0.53x · chevron 0.30x
+       portrait    spin 27.4% of WIDTH · coin 13% · stepper 11.5%
+                   hamburger 11.8% · autoplay 11.1%
+
+     ⚠️ `body.landscape` IS A CLASS, NOT A MEDIA QUERY. Your canvas layout
+     solver owns the orientation call and mirrors it onto <body>; a media query
+     lets the DOM chrome and the canvas disagree about which orientation they
+     are in, and then the board is drawn behind a button.
+
+     ⚠️ NEVER size these controls with `padding: N%`. A percentage padding
+     resolves against the CONTAINING BLOCK's width, not the button's own — on
+     the flex cluster that rendered a 92px spin disc at 215px and squeezed the
+     balance readout to a width of exactly 0. Size every glyph as a percentage
+     of ITS OWN BUTTON instead. (HUD_BAR_BLUEPRINT.md, Trap 2.)
+     ======================================================================== */
+  --touch-min:  44px;
+
+  --bar-h:      clamp(38px, 9vh, 54px);        /* portrait: the readout row's seatless height */
+  --spin-d:     clamp(86px, 27.4vw, 136px);    /* the hero disc, dead-centre of the SCREEN */
+  --coin-d:     clamp(44px, 13vw, 66px);
+  --step-d:     clamp(40px, 11.5vw, 58px);     /* the big portrait -/+ flanking the spin */
+  --ham-d:      clamp(40px, 11.8vw, 60px);
+  --auto-d:     clamp(38px, 11.1vw, 56px);
+  --chev-w:     26px;                          /* landscape-only chip chevrons */
+  --chip-h:     var(--bar-h);
+  --bar-pad:    clamp(8px, 3vw, 22px);
+  --bar-gap:    clamp(6px, 1.6vw, 14px);
+  --coin-gap:   clamp(6px, 1vw, 14px);
+  --fs-bar-k:   clamp(9px, 3vw, 15px);         /* BALANCE / PLAY AMOUNT caps */
+  --fs-bar-v:   clamp(11px, 3.1vw, 17px);      /* the numerals */
+  --spin-over:  0px;                           /* portrait: nothing overflows a seat there is none of */
+
+  --icon-stroke-thin: 1.7;   /* menu/overlay glyphs */
+  --icon-stroke-bar:  1.9;   /* spin arrow — trimmed from the traced 2.2, which read
+                                ~9.7% of the disc against the reference's ~7% */
+
+  /* ---- MOTION ------------------------------------------------------------ */
+  --press-scale: 0.90;
+  --dur-press:   90ms;
+  --dur-ui:      170ms;
+  --dur-spin:    620ms;
+  --ease-out:    cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-emph:   cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-ui:     var(--ease-out);   /* THEME MAY OVERRIDE */
+
+  /* ---- SAFE AREA --------------------------------------------------------- */
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+
+  /* ---- THE BOARD RECT (published by the host's layout solver) -------------
+     The landscape cluster centres itself on the BOARD and sizes itself to the
+     board's frame, so it needs the frame's solved rect in px. Defaults exist
+     so the cluster's `left` is a VALID length on the very first paint — an
+     invalid calc() falls back to `auto`, which parks the whole bar against the
+     left edge and looks like a layout bug rather than a missing variable.     */
+  --frame-x: 0px;
+  --frame-y: 0px;
+  --frame-w: 0px;
+  --frame-h: 0px;
+
+  /* ---- Z-INDEX ----------------------------------------------------------- */
+  --z-canvas: 0;
+  --z-hud:    10;   /* persistent bar */
+  --z-pop:    20;   /* menu popover, autoplay popover */
+  --z-scrim:  30;   /* full-screen overlays (info / buy / history) */
+  --z-dialog: 40;   /* autoplay compliance confirm */
+}
+
+/* ============================================================================
+   LANDSCAPE BUMP — a CLASS the host sets, not a media query. See above.
+   Everything here is a fraction of the seat, so one number (`--bar-h`) drives
+   the whole cluster and the ratios hold at every stage width.
+   ============================================================================ */
+body.landscape {
+  --bar-h:     clamp(46px, 10.2vh, 88px);
+  --spin-d:    calc(var(--bar-h) * 1.25);
+  --coin-d:    calc(var(--bar-h) * 1.03);
+  --chip-h:    calc(var(--bar-h) * 0.78);
+  --auto-d:    calc(var(--bar-h) * 0.69);   /* = 0.55x the spin */
+  --ham-d:     calc(var(--bar-h) * 0.53);
+  --chev-w:    calc(var(--bar-h) * 0.30);
+  --fs-bar-k:  max(9px,  calc(var(--bar-h) * 0.185));
+  --fs-bar-v:  max(11px, calc(var(--bar-h) * 0.21));
+  --bar-pad:   clamp(10px, 1.2vw, 22px);
+  --bar-gap:   clamp(8px, 1.1vw, 18px);
+  --coin-gap:  clamp(10px, 0.9vw, 20px);
+  /* How far the SPIN disc pokes above (and below) the seat. This is the whole
+     reason the reserved band is taller than `--bar-h`: the seat stays thin and
+     the hero button overflows it. */
+  --spin-over: max(0px, calc((var(--spin-d) - var(--bar-h)) / 2));
+}
+
+/* Numeric readouts must never jitter as digits change. */
+.tnum { font-variant-numeric: tabular-nums lining-nums slashed-zero; }
+
+/* Uppercase micro-label helper (BALANCE, PLAY AMOUNT, NUMBER OF ROUNDS). */
+.caps { text-transform: uppercase; letter-spacing: var(--ls-caps); font-weight: var(--w-reg); }

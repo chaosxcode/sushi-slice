@@ -1,0 +1,228 @@
+{
+  "skeleton": {
+    "hash": "006e639c345856b5",
+    "spine": "4.2.101",
+    "x": -256,
+    "y": -256,
+    "width": 512,
+    "height": 512,
+    "images": "./",
+    "audio": ""
+  },
+  "bones": [
+    {
+      "name": "root",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "stick_a",
+      "x": -6.0,
+      "y": 51.0,
+      "parent": "root"
+    },
+    {
+      "name": "stick_b",
+      "x": 14.0,
+      "y": 51.0,
+      "parent": "root"
+    },
+    {
+      "name": "sleeve",
+      "x": 0,
+      "y": 0,
+      "parent": "root"
+    }
+  ],
+  "slots": [
+    {
+      "name": "stick_a",
+      "bone": "stick_a",
+      "attachment": "stick_a"
+    },
+    {
+      "name": "stick_b",
+      "bone": "stick_b",
+      "attachment": "stick_b"
+    },
+    {
+      "name": "sleeve",
+      "bone": "sleeve",
+      "attachment": "sleeve"
+    }
+  ],
+  "skins": [
+    {
+      "name": "default",
+      "attachments": {
+        "stick_a": {
+          "stick_a": {
+            "x": -6.5,
+            "y": -48.0,
+            "width": 235,
+            "height": 468
+          }
+        },
+        "stick_b": {
+          "stick_b": {
+            "x": 10.0,
+            "y": -53.5,
+            "width": 212,
+            "height": 467
+          }
+        },
+        "sleeve": {
+          "sleeve": {
+            "x": -13.5,
+            "y": -36.5,
+            "width": 207,
+            "height": 287
+          }
+        }
+      }
+    }
+  ],
+  "animations": {
+    "drop": {
+      "bones": {
+        "stick_a": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -70,
+              "y": 150
+            },
+            {
+              "time": 0.4,
+              "x": 6,
+              "y": -5
+            },
+            {
+              "time": 0.62,
+              "x": 0,
+              "y": 0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": -16
+            },
+            {
+              "time": 0.4,
+              "value": 2
+            },
+            {
+              "time": 0.62,
+              "value": 0
+            }
+          ]
+        },
+        "stick_b": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 70,
+              "y": 150
+            },
+            {
+              "time": 0.4,
+              "x": -6,
+              "y": -5
+            },
+            {
+              "time": 0.62,
+              "x": 0,
+              "y": 0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 16
+            },
+            {
+              "time": 0.4,
+              "value": -2
+            },
+            {
+              "time": 0.62,
+              "value": 0
+            }
+          ]
+        },
+        "sleeve": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 0.65,
+              "y": 0.65
+            },
+            {
+              "time": 0.4,
+              "x": 1.08,
+              "y": 1.08
+            },
+            {
+              "time": 0.62,
+              "x": 1,
+              "y": 1
+            }
+          ]
+        }
+      }
+    },
+    "tap": {
+      "bones": {
+        "stick_a": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": -1.8
+            },
+            {
+              "time": 0.7,
+              "value": 1.4
+            },
+            {
+              "time": 0.86,
+              "value": -2.4
+            },
+            {
+              "time": 1.05,
+              "value": 0
+            },
+            {
+              "time": 1.8,
+              "value": -1.8
+            }
+          ]
+        },
+        "stick_b": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 1.8
+            },
+            {
+              "time": 0.7,
+              "value": -1.4
+            },
+            {
+              "time": 0.86,
+              "value": 2.4
+            },
+            {
+              "time": 1.05,
+              "value": 0
+            },
+            {
+              "time": 1.8,
+              "value": 1.8
+            }
+          ]
+        }
+      }
+    }
+  }
+}

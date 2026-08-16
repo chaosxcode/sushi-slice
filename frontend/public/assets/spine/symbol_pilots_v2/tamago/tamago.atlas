@@ -1,0 +1,26 @@
+tamago.png
+size: 1024,1024
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+egg
+  rotate: false
+  xy: 214, 3
+  size: 476, 301
+  orig: 476, 301
+  offset: 0, 0
+  index: -1
+rice
+  rotate: false
+  xy: 3, 352
+  size: 449, 220
+  orig: 449, 220
+  offset: 0, 0
+  index: -1
+strap
+  rotate: false
+  xy: 3, 3
+  size: 208, 346
+  orig: 208, 346
+  offset: 0, 0
+  index: -1

@@ -1,0 +1,2042 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sushi Slice</title>
+  <!-- hacksaw-ui-kit: TOKENS (sizes/shape) -> hud.css (structure, zero colour)
+       -> theme (the only file naming a colour). This order is load-bearing. -->
+  <link rel="stylesheet" href="/src/hud/TOKENS.css" />
+  <link rel="stylesheet" href="/src/hud/hud.css" />
+  <link rel="stylesheet" href="/src/hud/theme-sushi-slice.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='42' fill='%23e8b54a' stroke='%236b4522' stroke-width='8'/%3E%3Ccircle cx='50' cy='50' r='14' fill='%236b4522'/%3E%3C/svg%3E" />
+  <style>
+    @font-face {
+      font-family: 'Baloo2';
+      src: url('/assets/fonts/Baloo2.woff2') format('woff2');
+      font-weight: 400 800;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Rubik';
+      src: url('/assets/fonts/Rubik.woff2') format('woff2');
+      font-weight: 300 900;
+      font-display: swap;
+    }
+    /* GOLD DIGGER title/display font (Bungee) — replaces the old bubbly Baloo2
+       for every headline, label, announcement and dollar-amount readout */
+    @font-face {
+      font-family: 'GDTitle';
+      src: url('/assets/fonts/Bungee.ttf') format('truetype');
+      font-display: swap;
+    }
+    /* Celebration headlines + amounts (NIGHT DIG / DIG COMPLETE / BIG WIN / the
+       win amounts). TEAL to match the spin button (user) — was a gold gradient
+       with a brown #2a1206 stroke, which read brown. Stroke is a dark teal ink
+       rather than brown so the outline belongs to the same family. */
+    /* Celebration headlines + amounts (NIGHT DIG / DIG COMPLETE / BIG WIN / amounts).
+       DO NOT reintroduce `background-clip: text` here. It requires
+       `-webkit-text-fill-color: transparent`, which means the glyph has NO fill to
+       paint over the 4px text-stroke — so the STROKE colour becomes the text colour
+       and swallows the gradient entirely. That is why this read brown for months
+       (brown stroke) and then dark green (dark-teal stroke): the gradient underneath
+       was never visible. Solid fill + dark stroke + paint-order, exactly like
+       #sweep-counter, which renders correctly. */
+    #bigwin-tier, #bigwin-amount, #fc-title, #fc-amount {
+      -webkit-text-fill-color: currentColor;   /* fill MUST be opaque, see above */
+      paint-order: stroke fill;                /* fill paints over the stroke's inner half */
+      /* outer teal glow so the text stays legible on the dark blurred board */
+      filter: drop-shadow(0 3px 2px rgba(0,0,0,0.55)) drop-shadow(0 0 14px rgba(120,255,240,0.85));
+    }
+    :root {
+      /* 1 only inside the popout / short-landscape media query at the bottom of
+         this sheet. main.ts relayout() READS this instead of re-testing the
+         breakpoint in JS, so the CSS stays the single source of truth — the two
+         previously disagreed (CSS pinned the side columns from 300px tall, JS
+         only below 260px) and the board got positioned for the wrong layout. */
+      --popout: 0;
+      --popout-s: 0;
+      --meadow: #3e8e4e;
+      --meadow-deep: #2a6b38;
+      --gold: #e8b54a;
+      --gold-deep: #c08a2d;
+      --sky: #7ec8e3;
+      --poppy: #d94f3d;
+      --cream: #f5e9d0;
+      --wood: #8b5e34;
+      --wood-deep: #6b4522;
+      --ink: #2d2416;
+      --panel: rgba(26, 16, 46, 0.96);
+      --hair: rgba(245, 233, 208, 0.28);
+      --r-s: 8px;
+      --r-m: 14px;
+      --r-l: 22px;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+      --shadow: 0 4px 18px rgba(45, 30, 10, 0.35);
+
+      /* ---- DIALOG PALETTE (ported from Paint Possession) ------------------
+         The modal layer — menu, blade select, get bonus, autoplay, confirm,
+         game info — is Paint Possession's dark-lacquer glass, re-valued for
+         this game. Its structure is portable; ONLY these tokens carry a hue,
+         so a future reskin re-values this block and nothing else. PP's names
+         are kept verbatim so the two sheets can be diffed against each other.
+
+         PP lights its card from the top in violet (--violet). Sushi Slice
+         lights it in the same hot pink as the logo and the GET BONUS coin —
+         same recipe, this game's hue. */
+      --ink-1: #0b0a12;                            /* deepest, behind everything */
+      --ink-2: #17151c;                            /* the panel body — neutral   */
+      --dlg-text: #f2f0f5;                         /* body copy                 */
+      --dlg-dim: #a3a0ad;                          /* secondary / fine print    */
+      --hairline: rgba(255, 255, 255, 0.12);       /* every border in the layer  */
+      --dlg-cyan: #3fe0cf;                         /* section heads, chips on    */
+      --dlg-yellow: #ffd84d;                       /* prices                     */
+      /* The reference's two action colours. ORANGE = a mode you then play in;
+         GREEN = a feature that starts the moment you press it. */
+      --act-orange: #f97316;
+      --act-orange-2: #ea670c;
+      --act-green: #2fa84f;
+      --act-green-2: #26913f;
+      /* 6px, not 22. The big radius is what read as "cheap curved border". */
+      --dlg-r: 6px;
+      --tap: 44px;                                 /* min touch target           */
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%;
+      height: 100vh;            /* fallback for iOS < 15.4 */
+      height: 100dvh;           /* dynamic viewport: tracks Safari's toolbar so
+                                   no body-colour gap appears under the game */
+      overflow: hidden;
+      overscroll-behavior: none;
+      position: fixed; top: 0; left: 0;
+      font-family: 'Rubik', system-ui, sans-serif;
+      background: #d9ba6e;  /* warm tan (matches loader) so any first-paint flash isn't green */
+      touch-action: manipulation;
+      user-select: none; -webkit-user-select: none;
+    }
+    /* Orientation is driven by JS (body.landscape), NOT a CSS aspect-ratio
+       media query — iOS Safari evaluates aspect-ratio against the layout
+       viewport, which disagrees with the visual viewport the layout actually
+       uses, so a portrait phone was wrongly getting the landscape backdrop. */
+    /* BACKDROP TREATMENT — push the scene back so the board and the mascot own
+       the foreground. Three things, none of which cost a byte or a frame:
+
+         1. `blur` + `brightness/saturate` on #bg. Static element, static image:
+            the browser rasterises the blurred layer ONCE and re-uses it until
+            the viewport changes. It is not a per-frame filter like a Pixi
+            BlurFilter would be, and it downloads nothing new.
+         2. `inset: -40px` — a blur samples past the element's edges, so at
+            inset:0 it pulls in transparency and draws a pale vignette around the
+            screen. Oversizing the element hides the soft edge off-screen.
+            `background-size: cover` on the larger box, so nothing is squashed.
+         3. #bg::after — the white / baby-blue wash and the "bloom": a soft light
+            pooled at the top plus an even veil. A gradient is free; a real bloom
+            filter is not, and on a still backdrop it would look the same. */
+    /* THE BASE PLATE IS THE NIGHT SCENE (owner call 2026-08-07). The day plate is
+       retired from the base game — day_l/day_p still ship in assets/bg/ but no
+       rule points at them any more.
+       IT IS UNTREATED, DELIBERATELY. The old day plate carried
+       `blur(7px) saturate(.82) brightness(1.06)` plus a white/baby-blue veil in
+       ::after to push a bright scene back behind the board. The night plate is
+       already dark and moody and its own lighting does that work — running the
+       day treatment over it just washes it out. Do not reinstate either here. */
+    #bg {
+      position: absolute; inset: -40px;
+      background: url('/assets/bg/night_p.webp') center/cover no-repeat;
+      transition: filter 600ms;
+      filter: none;
+    }
+    #bg::after {
+      content: ''; position: absolute; inset: 0;
+      background: none;
+    }
+    body.landscape #bg { background-image: url('/assets/bg/night_l.webp'); }
+    /* MIDNIGHT SERVICE / feature_nightdig (400x) has its own neon restaurant
+       plate. The source is landscape; cover keeps it usable in portrait while
+       preserving the bright central service doorway as the focal point. */
+    body.night #bg,
+    body.night.landscape #bg { background-image: url('/assets/bg/midnight_restaurant.webp'); }
+    /* A translucent backing plate follows the exact Pixi board solve via the
+       --frame-* host variables published in main.ts. It adds separation from
+       busy restaurant art without dimming the symbols themselves. */
+    #board-backdrop {
+      position: absolute;
+      left: calc(var(--frame-x, 20px) - 10px);
+      top: calc(var(--frame-y, 20px) - 10px);
+      width: calc(var(--frame-w, 320px) + 20px);
+      height: calc(var(--frame-h, 320px) + 20px);
+      z-index: 0; pointer-events: none; opacity: .6;
+      border-radius: clamp(14px, 2.2vw, 28px);
+      background: linear-gradient(145deg, #0b2446 0%, #061225 42%, #01040c 100%);
+      border: 1px solid rgba(96, 185, 255, .18);
+      box-shadow: 0 20px 52px rgba(0, 0, 0, .78), 0 0 30px rgba(2, 15, 35, .62);
+      transition: left 140ms ease, top 140ms ease, width 140ms ease, height 140ms ease;
+    }
+    /* night: re-light the scene, not just the backdrop — cool ambient grade
+       over board/symbols/mascot so day-lit art doesn't float on a night field */
+    /* NIGHT GRADE IS NOT DONE HERE. It used to be `filter: ...` on the whole
+       canvas, which also dimmed the mascot — she must POP at night (user).
+       Ron shares the canvas, so a CSS filter cannot exclude her; the grade is now
+       a Pixi ColorMatrixFilter applied to the BOARD container only, in
+       presenter.setNight(). Do not reintroduce a canvas-wide filter here. */
+    #game-container { position: absolute; inset: 0; }
+    #game-container canvas { position: absolute; inset: 0; }
+
+    /* ---------- HUD ---------- */
+    #hud {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      pointer-events: none; z-index: 5;
+    }
+    #hud.bigwin-active { pointer-events: auto; }
+    #hud button { pointer-events: auto; }
+
+    #topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; padding: max(6px, env(safe-area-inset-top)) 10px 6px;
+      pointer-events: none;
+    }
+    #brand { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; }
+    #brand img { height: clamp(26px, 5.4vh, 44px); display: block; filter: drop-shadow(0 2px 4px rgba(45,30,10,.4)); }
+    #dock-face { width: clamp(30px, 6vh, 46px); height: clamp(30px, 6vh, 46px); border-radius: 50%; background: var(--cream) center/cover; border: 2px solid var(--gold); box-shadow: var(--shadow); flex: none; transition: transform 200ms var(--ease); }
+    #dock-face.excited { transform: scale(1.12) rotate(-4deg); }
+
+    #depth-pills { display: none !important; }
+    .pill {
+      font-family: 'GDTitle', 'Baloo2'; font-weight: 700; font-size: clamp(8px, 1.5vh, 11px);
+      letter-spacing: 0.04em; text-transform: uppercase;
+      color: var(--cream); background: rgba(45, 36, 22, 0.55);
+      border: 1.5px solid var(--hair); border-radius: 999px;
+      padding: 3px 9px; opacity: 0.55; transition: all 300ms var(--ease);
+      white-space: nowrap;
+    }
+    .pill.lit { opacity: 1; box-shadow: 0 0 12px rgba(232, 181, 74, 0.55); border-color: var(--gold); }
+    .pill[data-d='0'].lit { background: var(--meadow); }
+    .pill[data-d='1'].lit { background: #a86a2e; }
+    .pill[data-d='2'].lit { background: linear-gradient(180deg, var(--gold), var(--gold-deep)); color: var(--ink); }
+
+    /* Signal meter: Ron's readout device art IS the meter (design doc asset 32) */
+    #meter-box {
+      position: relative; flex: none; text-align: center;
+      width: clamp(84px, 15vh, 118px); aspect-ratio: 1 / 1;
+      background: url('/assets/ui/meter.webp') center top / 100% auto no-repeat;
+      filter: drop-shadow(0 3px 8px rgba(45, 30, 10, 0.4));
+    }
+    #meter-box.hot-box { filter: drop-shadow(0 3px 8px rgba(45, 30, 10, 0.4)) drop-shadow(0 0 12px rgba(217, 79, 61, 0.65)); }
+    #meter-label {
+      display: none; /* the gauge art already reads as a meter; the value sits in the slot */
+      position: absolute; top: 24%; left: 0; right: 0;
+      font-family: 'GDTitle', 'Baloo2'; font-weight: 700; font-size: clamp(6px, 1.2vh, 9px);
+      letter-spacing: 0.14em; color: rgba(245, 233, 208, 0.7); text-transform: uppercase;
+    }
+    #meter-value {
+      position: absolute; top: 66%; left: 14%; right: 14%;
+      font-family: 'GDTitle', 'Baloo2'; font-weight: 800; font-size: clamp(16px, 3.2vh, 26px);
+      line-height: 1; color: #ffd97a; font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 10px rgba(232, 181, 74, 0.55), 0 1px 2px rgba(0, 0, 0, 0.6);
+      transition: transform 150ms var(--ease), color 150ms;
+    }
+    #meter-value.hot { color: #ff8a5e; text-shadow: 0 0 12px rgba(217, 79, 61, 0.8), 0 1px 2px rgba(0, 0, 0, 0.6); }
+    /* TOTAL PLAY while a paid mode is running — coral so the inflated cost
+       reads as a state you switched on, not a number that drifted. */
+    #ro-total.premium .ro-v { color: #f66151; }
+    #ro-total.premium .ro-k { color: #f66151; opacity: .95; }
+
+    /* the meter takes a hit as win energy lands in it */
+    @keyframes meterFlare {
+      0%   { transform: scale(1);    filter: brightness(1); }
+      28%  { transform: scale(1.12); filter: brightness(1.9) drop-shadow(0 0 16px rgba(142,240,255,.95)); }
+      100% { transform: scale(1);    filter: brightness(1); }
+    }
+    #meter-box.flare { animation: meterFlare 460ms var(--ease); }
+    #meter-box.bump #meter-value { transform: scale(1.25); }
+    #meter-needle {
+      position: absolute; left: 50%; top: 70%; width: 3.5%; height: 16%;
+      transform-origin: 50% 100%;
+      transform: translateX(-50%) rotate(var(--needle, -50deg));
+      background: linear-gradient(180deg, #e0503a, #7e2a1c);
+      border-radius: 40% 40% 20% 20%; z-index: 1;
+      transition: transform 220ms var(--ease);
+    }
+
+    /* the meter column: the n/8 pips hang CENTRED under the meter box (user).
+       #pips-row is absolute so its width (0-3 pips, changes every sweep) never
+       feeds back into the topbar layout — relayout() bounds the board by
+       #meter-box's left edge, and an in-flow pips row would resize the board
+       mid-spin. right-clamped so a 3-pip row can't run off the screen edge. */
+    /* pulled off the right edge so the CENTRED pips underneath (wider than the
+       meter itself) don't run off the screen — user. */
+    #meter-col { position: relative; flex: none; margin-right: 46px; }
+    #pips-row {
+      position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%);
+      display: flex; justify-content: center; gap: 5px; min-height: 20px;
+      white-space: nowrap; pointer-events: none;
+    }
+    .pip {
+      display: flex; align-items: center; gap: 4px;
+      font-family: 'GDTitle', 'Baloo2'; font-weight: 700; font-size: clamp(9px, 1.7vh, 12px);
+      color: var(--cream); background: rgba(45, 36, 22, 0.5);
+      border-radius: 999px; padding: 1px 8px 1px 3px;
+    }
+    .pip img { width: 16px; height: 16px; }
+    .pip.close { background: rgba(217, 79, 61, 0.75); }
+    .pip.hit { background: linear-gradient(180deg, var(--gold), var(--gold-deep)); color: var(--ink); box-shadow: 0 0 10px rgba(232,181,74,.6); }
+
+    #board-slot { flex: 1; min-height: 0; }
+
+    /* THE WIN EQUATION rides with the announcement, not at the bottom of the
+       screen behind the HUD. `#msg-line` was moved to the centre and this was
+       left behind — it is the line that was still unreadable down there.
+       Stacked just under the message, same plate, same visibility rule. */
+    #equation-line {
+      position: absolute; left: 0; right: 0; top: calc(46% + 34px);
+      z-index: 14; pointer-events: none;
+      display: flex; align-items: center; justify-content: center;
+      text-align: center; min-height: 0; padding: 0 8px;
+      font-family: 'GDTitle', 'Baloo2'; font-weight: 700;
+      font-size: clamp(13px, 2.6vh, 20px);
+      color: var(--cream);
+      text-shadow: 0 2px 0 rgba(4, 32, 28, .85), 0 3px 14px rgba(0, 0, 0, .8);
+    }
+    #equation-line:not(:empty) {
+      padding: 7px 16px;
+      width: max-content; max-width: min(88vw, 720px);
+      margin: 0 auto;
+      background: rgba(10, 8, 18, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: var(--dlg-r);
+      backdrop-filter: blur(4px);
+    }
+    /* THE ANNOUNCEMENT — a centred screen overlay, not a strip at the bottom.
+       It used to be positioned per-layout by relayout() and parked under the
+       board, where it was unreadable. Now it sits across the middle of the
+       screen, over everything on the stage, on its own dark plate — and it is
+       INVISIBLE while empty, so it only exists when it has something to say.
+       `pointer-events:none` so it can never eat a tap meant for the board. */
+    #msg-line {
+      position: absolute; left: 0; right: 0; top: 46%;
+      transform: translateY(-50%);
+      z-index: 14;                      /* over the board, under modals (20) */
+      pointer-events: none;
+      display: flex; align-items: center; justify-content: center;
+      text-align: center; min-height: 0; padding: 0 8px;
+      font-family: 'GDTitle', 'Baloo2'; font-weight: 800;
+      font-size: clamp(18px, 4.4vh, 34px);
+      color: #a8fff5;
+      letter-spacing: 0.03em;
+      text-shadow: 0 2px 0 rgba(4, 32, 28, .9), 0 4px 18px rgba(0, 0, 0, .8);
+    }
+    /* :empty is what makes the plate appear only when there IS a message —
+       styling the element itself would leave a dark bar sitting on the board. */
+    #msg-line:not(:empty) {
+      padding: 10px 22px;
+      width: max-content; max-width: min(88vw, 720px);
+      margin: 0 auto;
+      background: rgba(10, 8, 18, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: var(--dlg-r);
+      backdrop-filter: blur(4px);
+      animation: msgIn 220ms var(--ease);
+    }
+    @keyframes msgIn { from { transform: translateY(-50%) scale(.9); opacity: 0; } }
+    @media (max-height: 500px) and (orientation: landscape), (max-height: 300px) {
+      #msg-line { font-size: clamp(13px, 5vh, 20px); }
+      #msg-line:not(:empty) { padding: 5px 12px; }
+      #equation-line { top: calc(46% + 24px); font-size: clamp(10px, 3.4vh, 14px); }
+      #equation-line:not(:empty) { padding: 3px 9px; }
+    }
+
+    /* ---------- controls ---------- */
+    #controls {
+      display: flex; align-items: center;
+      gap: 12px; justify-content: space-between; padding: 4px 16px 2px; pointer-events: none;
+    }
+    /* right cluster hugs the far right; spin sits to the right of it, clear of the mascot */
+    .ctl-group.right { margin-left: auto; order: 4; }
+    #controls > #spin-btn { order: 2; }
+    .ctl-group { display: flex; align-items: center; gap: 6px; }
+    .ctl-group.left { flex-direction: column; align-items: stretch; justify-content: center; gap: 4px; }
+    /* right cluster stacks the mute button above the turbo/auto/menu row */
+    .ctl-group.right { flex-direction: column; align-items: flex-end; justify-content: center; gap: 4px; }
+    .ctl-btn-row { display: flex; align-items: center; gap: 6px; }
+    /* hamburger — the only control beside Spin now; everything else is in the menu */
+    .hamburger {
+      order: 3; display: flex; flex-direction: column; justify-content: center; gap: 5px;
+      width: 50px; height: 50px; padding: 0 11px; flex: 0 0 auto;
+      background: rgba(18, 10, 38, 0.5); border: none; border-radius: 14px;
+      cursor: pointer; pointer-events: auto;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+    .hamburger span {
+      display: block; height: 4px; width: 100%; border-radius: 3px;
+      background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); transition: transform 140ms;
+    }
+    .hamburger:active { transform: scale(0.92); }
+    @media (min-width: 900px) {
+      /* desktop: big hero Spin (~2.5x), nudged 20px left; larger hamburger to match.
+         !important beats the base #spin-btn rule that appears later in the sheet */
+      #spin-btn { width: clamp(160px, 30vh, 224px) !important; height: clamp(160px, 30vh, 224px) !important; transform: translateX(-20px); }
+      .hamburger { width: 82px; height: 82px; gap: 8px; padding: 0 19px; }
+      .hamburger span { height: 6px; }
+      /* desktop: push the big spin over to the RIGHT next to the hamburger,
+         instead of floating huge in the dead centre (user request) */
+      #controls { justify-content: flex-start; }
+      #controls > #spin-btn { margin-left: auto; transform: none; }
+    }
+
+    /* Get Bonus plate — painted sign, direct line to the buy menu */
+    #bonus-btn {
+      background: none; border: none; padding: 0; cursor: pointer;
+      pointer-events: auto; line-height: 0;
+      filter: drop-shadow(0 3px 6px rgba(45, 30, 10, 0.45));
+      transition: transform 120ms var(--ease), filter 120ms;
+    }
+    #bonus-btn img { width: 100%; max-width: 150px; max-height: 46px; object-fit: contain; display: block; margin: 0 auto; }
+    @media (hover: hover) { #bonus-btn:not(:disabled):hover { filter: drop-shadow(0 3px 6px rgba(45, 30, 10, 0.45)) brightness(1.12); } }
+    #bonus-btn:not(:disabled):active { transform: translateY(2px); }
+    #bonus-btn:disabled { opacity: 0.5; cursor: default; }
+    #bonus-btn:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+    .wood-btn {
+      font-family: 'GDTitle', 'Baloo2'; font-weight: 700; color: var(--cream);
+      background: linear-gradient(180deg, #1fc3b0, #0e7a8f);
+      border: 2px solid #0a5c66; border-radius: var(--r-m);
+      box-shadow: 0 3px 0 #0a5c66, var(--shadow);
+      min-width: 44px; min-height: 44px; font-size: 15px;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: transform 120ms var(--ease), filter 120ms;
+    }
+    @media (hover: hover) { .wood-btn:not(:disabled):hover { filter: brightness(1.12); } }
+    .wood-btn:not(:disabled):active { transform: translateY(2px); box-shadow: 0 1px 0 var(--wood-deep); }
+    .wood-btn:disabled { opacity: 0.45; cursor: default; }
+    .wood-btn:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+    /* active/CTA state: painted gold-on-wood, never a flat web green */
+    .wood-btn.on {
+      background: linear-gradient(180deg, #ff8ccb, #ff3ea5 55%, #d81e83);
+      border-color: #b81570; color: #fff;
+      box-shadow: 0 3px 0 #b81570, 0 0 14px rgba(255, 62, 165, 0.5);
+      text-shadow: 0 1px 0 rgba(255, 240, 190, 0.6);
+    }
+
+    #bet-box { display: flex; align-items: center; gap: 4px; padding: 3px 6px; pointer-events: auto; }
+    /* soft dark halo hugging just the play amount (the −/+ have their own wood
+       bg on top); radial gradient → no hard borders, doesn't stretch to a bar */
+    #bet-box > div { position: relative; padding: 1px 10px; }
+    #bet-box > div::before {
+      content: ''; position: absolute; inset: -2px -2px;
+      background: radial-gradient(ellipse 70% 100% at 50% 50%, rgba(30, 22, 10, 0.62), rgba(30, 22, 10, 0));
+      z-index: -1;
+    }
+    #bet-label { font-family: 'GDTitle', 'Baloo2'; font-weight: 700; font-size: 9px; letter-spacing: .08em; color: var(--cream); opacity: .8; text-transform: uppercase; text-align: center; }
+    #bet-value { font-family: 'GDTitle', 'Baloo2'; font-weight: 800; font-size: clamp(13px, 2.4vh, 17px); color: #fff; font-variant-numeric: tabular-nums; min-width: 56px; text-align: center; }
+    .step-btn { min-width: 34px; min-height: 34px; font-size: 19px; border-radius: var(--r-s); }
+    /* extend small controls to a >=44px touch target without growing them visually */
+    .step-btn, .x-btn { position: relative; }
+    .step-btn::after, .x-btn::after { content: ''; position: absolute; inset: min(-5px, calc((44px - 100%) / -2)); }
+
+    #spin-btn {
+      width: clamp(64px, 12vh, 92px); height: clamp(64px, 12vh, 92px);
+      border-radius: 50%; border: 4px solid var(--gold-deep);
+      background: radial-gradient(circle at 50% 34%, #ffd97a, var(--gold) 55%, var(--gold-deep));
+      box-shadow: 0 5px 0 var(--gold-deep), 0 6px 22px rgba(45, 30, 10, 0.45);
+      cursor: pointer; position: relative;
+      display: flex; align-items: center; justify-content: center;
+      transition: transform 120ms var(--ease), filter 200ms;
+      pointer-events: auto;
+    }
+    #spin-btn svg { width: 56%; height: 56%; fill: var(--ink); transition: transform 400ms var(--ease); }
+    @media (hover: hover) { #spin-btn:not(:disabled):hover { filter: brightness(1.08); } }
+    #spin-btn:not(:disabled):active { transform: translateY(3px); box-shadow: 0 2px 0 var(--gold-deep); }
+    #spin-btn:disabled { filter: saturate(0.15) brightness(0.7); opacity: 0.55; cursor: default; }
+    #spin-btn:focus-visible { outline: 3px solid var(--sky); outline-offset: 3px; }
+    #spin-btn.spinning svg { transform: rotate(360deg); }
+
+    /* --- imaged control buttons: the art IS the button --- */
+    .img-btn { background: none !important; border: none !important; box-shadow: none !important; padding: 0; overflow: visible; }
+    .img-btn img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+    #sound-btn.muted { opacity: .55; filter: grayscale(.55); }
+    #turbo-btn.on { filter: drop-shadow(0 0 8px rgba(232, 181, 74, .85)); }
+    #spin-btn { background: none; border: none; box-shadow: none; }
+    #spin-btn img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; transition: transform 400ms var(--ease); }
+    #spin-btn.spinning img { transform: rotate(360deg); }
+    /* big hovering logo */
+    #brand { overflow: visible; }
+    /* Desktop logo size is load-bearing on the BOARD size: relayout()'s wide branch
+       starts the board right of the left cluster (logo / Get Bonus / bet), so a wide
+       logo shrinks the grid. At 1400x900 a 132px logo is 278px wide and costs the
+       board 60px; at 96px it is ~210px wide and the board gets its full 822. Below
+       this, Get Bonus (204px) is the floor and shrinking further buys nothing. */
+    #brand img#brand-logo { height: clamp(64px, 11vh, 96px); animation: logo-float 3.2s ease-in-out infinite; transform-origin: center; }
+    @keyframes logo-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+    /* small control buttons; settings tiny (user) */
+    #sound-btn, #turbo-btn { width: 40px; height: 40px; min-width: 0; min-height: 0; }
+    #auto-btn { min-width: 34px; min-height: 34px; font-size: 12px; padding: 0;
+      background: url('/assets/ui/btn_autoplay.webp') center / contain no-repeat; border: none; box-shadow: none;
+      color: #eafff4; text-shadow: 0 1px 3px rgba(0,0,0,.9); }
+    #meter-needle { display: none; } /* new square meter shows the multiplier in its readout slot */
+    /* imaged +/- step buttons must stay small (the octagon art would otherwise fill unconstrained) */
+    .step-btn.img-btn { width: 46px; height: 46px; min-width: 46px; min-height: 46px; flex: 0 0 auto; padding: 0; }
+    /* #menu-btn is now the .hamburger — sizing is handled by the .hamburger rule */
+
+    #footer {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 2px 12px max(6px, env(safe-area-inset-bottom));
+      font-variant-numeric: tabular-nums;
+    }
+    /* The kit bar owns the bottom band now, and the jurisdiction strip is the one
+       HUD row still in normal flow — in portrait it landed UNDER the bar and
+       printed the session timer straight through BALANCE / PLAY AMOUNT. Lift it
+       clear of the measured band (--bar-band, published by relayout()).
+       Landscape needs nothing: the bar is centred on the board there, so the
+       strip's bottom-left corner is already clear of it. The min-height guard
+       keeps this away from the popout block, which pins the footer into a side
+       column instead and would otherwise lose on specificity. */
+    @media (orientation: portrait) and (min-height: 400px) {
+      body:not(.landscape) #footer {
+        position: absolute; left: 0; right: 0; bottom: var(--bar-band, 0px);
+      }
+    }
+    .money-block { text-align: center; min-width: 90px; background: rgba(30, 22, 10, 0.35); border-radius: var(--r-s); padding: 2px 10px; }
+    body.night .money-block { background: rgba(18, 12, 5, 0.55); }
+    .money-label { font-family: 'GDTitle', 'Baloo2'; font-weight: 700; font-size: clamp(8px, 1.4vh, 10px); letter-spacing: 0.1em; color: var(--cream); opacity: 0.75; text-transform: uppercase; }
+    .money-value { font-family: 'GDTitle', 'Baloo2'; font-weight: 800; font-size: clamp(14px, 2.6vh, 19px); color: #fff; text-shadow: 0 1px 3px rgba(45, 30, 10, 0.7); }
+    #footer-mid { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    /* mute sits above the turbo/auto/menu row (top of the right cluster) */
+    #sound-btn { font-size: 16px; }
+    #session-meta { text-align: center; font-family: 'GDTitle', 'Baloo2'; font-weight: 700; font-size: 9px; color: rgba(245, 233, 208, 0.7); font-variant-numeric: tabular-nums; letter-spacing: 0.06em; }
+    #win-value { color: rgba(245, 233, 208, 0.55); transition: color 250ms; }
+    #win-value.lit { color: var(--gold); text-shadow: 0 0 12px rgba(232, 181, 74, 0.6), 0 1px 3px rgba(45, 30, 10, 0.7); }
+
+    /* ================================================================= modals
+       PORTED FROM PAINT POSSESSION (game/index.html, "------ modals").
+       Same geometry, same type scale, same flat-glass card; every colour comes
+       from the DIALOG PALETTE tokens in :root so this game keeps its own hue.
+
+       What changed from this game's previous dialogs, and why — all of it is
+       PP's doing, not invention:
+        · No chrome bar. The teal header plate and the 3px teal frame are gone;
+          a dialog is one dark card with a hairline edge, lit from the top.
+        · The head is just a title and a round ghost ✕, on the card itself.
+        · Actions are RIGHT-ALIGNED pills, not two stretched full-width slabs.
+        · Body rows are flat translucent strips: no gradients, no glows, no
+          per-row borders except the hairline.
+       ===================================================================== */
+    #scrim {
+      position: absolute; inset: 0; z-index: 20;
+      background: rgba(6, 5, 10, 0.72); backdrop-filter: blur(3px);
+      display: none; align-items: center; justify-content: center;
+      padding: 12px;
+    }
+    #scrim.open { display: flex; }
+    .modal {
+      display: none; flex-direction: column; gap: 10px;
+      width: min(96vw, 560px); max-height: min(88vh, 760px);
+      padding: 16px;
+      /* The card scrolls ITSELF as well as its body: dialogs with no
+         .modal-body scroller (autoplay, confirm, resume) otherwise spill their
+         action row off the bottom of a 225px mini-player, and those are
+         non-dismissable. One axis only — a dialog that scrolls both ways is a
+         review ding. */
+      overflow-x: hidden; overflow-y: auto;
+      /* FLAT. One neutral panel, a hairline, a small radius. No coloured wash,
+         no glow, no tinted glass — those are what made it read as cheap. */
+      border-radius: var(--dlg-r);
+      background: var(--ink-2);
+      border: 1px solid var(--hairline);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      color: var(--dlg-text);
+      animation: modalIn 280ms var(--ease);
+    }
+    .modal.open { display: flex; }
+    @keyframes modalIn { from { transform: translateY(14px) scale(0.97); opacity: 0; } }
+    .modal-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 0; background: none; border: 0;
+      font-weight: 800;
+      font-size: clamp(15px, 4vw, 19px); letter-spacing: 0.09em; text-transform: uppercase;
+      color: #fff; text-shadow: none;
+    }
+    .modal-body {
+      overflow-y: auto; overflow-x: hidden;
+      display: flex; flex-direction: column; gap: 10px;
+      padding: 0 2px 0 0; font-size: 13px; line-height: 1.55;
+      background: none;
+    }
+    /* The old sheet gave the menu and info bodies their own purple plate. The
+       card is the plate now — anything else re-introduces the chrome bar. */
+    #m-menu .modal-body, #m-info .modal-body { background: none; }
+    /* GAME INFO is the one dialog with enough content to earn the screen: 80% of
+       it, both axes. `max-width/max-height: none` are required — `.modal` caps at
+       560px wide and 760px tall, and those caps would win on a large display and
+       silently ignore the 80%. */
+    #m-info {
+      width: 80vw; height: 80vh;
+      max-width: none; max-height: none;
+    }
+    /* With the dialog at a FIXED height the body has to be the part that scrolls,
+       and a flex child will not shrink below its content — hence `min-height: 0`
+       — so without this the tab content would push the card past 80vh instead. */
+    #m-info .modal-body { flex: 1 1 auto; min-height: 0; }
+    .modal-foot {
+      display: flex; gap: 8px; justify-content: flex-end;
+      padding: 0; border-top: 0;
+    }
+    /* PP's .btn. Scoped to #scrim so the feature card's own Continue button
+       (#fc-btn, a canvas overlay, not a dialog) keeps its painted look. */
+    /* Every dialog button is a FLAT rectangle. The base `.wood-btn` is a teal
+       gradient with a brown drop-edge — the "blue and brown" — so every one of
+       those properties is answered here, not just the background. Scoped to
+       #scrim so the feature card's Continue button keeps its painted look. */
+    #scrim .wood-btn {
+      min-height: var(--tap); padding: 0 18px;
+      border-radius: var(--dlg-r);
+      font-family: inherit;
+      font-size: 13px; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase;
+      border: 1px solid var(--hairline);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--dlg-text);
+      box-shadow: none; text-shadow: none;
+    }
+    /* `.on` is this game's primary-action flag (Confirm / Get Bonus / Start
+       Autoplay / Skip / Play / Retry) — the reference's green. */
+    #scrim .wood-btn.on {
+      background: var(--act-green); border-color: transparent; color: #fff;
+    }
+    @media (hover: hover) { #scrim .wood-btn.on:not(:disabled):hover { background: var(--act-green-2); } }
+    #scrim .wood-btn:not(:disabled):active { transform: scale(0.96); box-shadow: none; }
+    #scrim .wood-btn:disabled { opacity: 0.45; }
+    .modal-foot .wood-btn { flex: 0 0 auto; padding: 0 18px; font-size: 13px; }
+    .x-btn {
+      min-width: 38px; min-height: 38px; padding: 0 !important;
+      font-size: 15px; border-radius: 50%; flex: 0 0 auto;
+    }
+    /* The ± beside the buy modal's play amount stay square — the 18px pill
+       padding above is for labelled actions, not for a one-glyph stepper. */
+    #scrim .step-btn { min-width: 38px; min-height: 38px; padding: 0; font-size: 19px; border-radius: var(--dlg-r); }
+    /* Art buttons (Turbo) are a fixed SQUARE. `.img-btn img` is width:100% of the
+       CONTENT box, so the 18px pill padding above squeezed it to an 8px sliver —
+       the Turbo glyph disappeared entirely. Give the box back its own size. */
+    #scrim .img-btn { width: var(--tap); height: var(--tap); min-width: var(--tap); padding: 0; }
+    /* PP's menu puts every row control in the SAME circle. Turbo is art and
+       Autoplay is a glyph, so without this they read as two different widgets
+       stacked on consecutive rows. `.img-btn` clears its own chrome with
+       !important, so restoring the ring here has to answer in kind. */
+    /* `#scrim` prefix is required: the pill padding is set by `#scrim .wood-btn`,
+       and an ID beats any number of classes. Without it the 18px sides survive,
+       the 44px circle has an 8px content box, and a glyph sized as a percentage
+       of that box renders as a dot. */
+    #scrim .toggle-row .wood-btn:not(.step-btn) {
+      width: var(--tap); height: var(--tap); min-width: var(--tap);
+      padding: 0; border-radius: 50%;
+      background: rgba(244, 236, 216, 0.08) !important;
+      border: 1px solid var(--hairline) !important;
+    }
+    .toggle-row .img-btn img { width: 78%; height: 78%; margin: auto; }
+    /* Turbo's glyph: white, 56% of its circle, and only ONE of the pair is ever
+       drawn — un-slashed while turbo is on, slashed while it is off.
+       Everything here is written with the ID inside `.toggle-row` because two
+       older ID rules further up the sheet (a 40px box for the art badge, and an
+       `.on` gold drop-shadow meant for it) otherwise out-rank the row's own
+       styling and leave Turbo smaller than Autoplay and glowing gold. */
+    .toggle-row #turbo-btn {
+      color: #fff; filter: none; padding: 0;
+      width: var(--tap); height: var(--tap); min-width: var(--tap); min-height: var(--tap);
+    }
+    .toggle-row #turbo-btn .ic { width: 56%; height: 56%; }
+    .toggle-row #turbo-btn .ic-on { display: none; }
+    .toggle-row #turbo-btn .ic-off { display: block; }
+    .toggle-row #turbo-btn.on { filter: none; background: rgba(255, 255, 255, 0.18) !important; }
+    .toggle-row #turbo-btn.on .ic-on { display: block; }
+    .toggle-row #turbo-btn.on .ic-off { display: none; }
+    /* ...except the LABELLED ones (the Open buttons, and Blade Select's current
+       blade while it existed): a word does not fit in a 44px circle. Carries
+       `#scrim` too — otherwise the circle rule above, with its extra class,
+       out-ranks this and squashes "OPEN" into a disc. */
+    #scrim .toggle-row #coil-btn,
+    #scrim .toggle-row #open-buy,
+    #scrim .toggle-row #open-info {
+      width: auto; height: auto; min-width: 0; border-radius: var(--dlg-r);
+      padding: 0 18px !important; font-size: 13px !important;
+    }
+    /* Autoplay counts are PP's .chip row, not four primary buttons: the chosen
+       count is a SELECTION, and only "Start Autoplay" is the affirmative act. */
+    #auto-counts .wood-btn { min-width: 62px; font-variant-numeric: tabular-nums; }
+    #auto-counts .wood-btn.on {
+      background: rgba(63, 224, 207, 0.18); border-color: rgba(63, 224, 207, 0.6);
+      color: var(--dlg-cyan);
+    }
+
+    /* Info tabs are PP's .chip row. */
+    .info-tabs { display: flex; gap: 8px; padding: 0; flex-wrap: wrap; }
+    .info-tab {
+      min-height: 32px; padding: 0 14px;
+      font-weight: 800; font-size: 11px; letter-spacing: 0.07em;
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.06); border: 1px solid var(--hairline);
+      border-radius: var(--dlg-r);
+      color: var(--dlg-dim); cursor: pointer;
+    }
+    .info-tab.active {
+      background: #fff; border-color: #fff; color: #17151c;
+    }
+    /* the tab strip is gone — every section renders, the body scrolls */
+    .info-tabs { display: none; }
+    .info-page { display: flex; flex-direction: column; gap: 10px; }
+    /* section heading — the signpost the tab used to be */
+    .info-sec {
+      margin: 18px 0 2px; padding-bottom: 8px;
+      border-bottom: 1px solid var(--hairline);
+      font-family: 'GDTitle', 'Baloo2'; font-weight: 900;
+      font-size: 20px; letter-spacing: 0.06em; text-transform: uppercase;
+      color: #fff;
+    }
+    .info-page:first-child .info-sec { margin-top: 0; }
+    /* PP's .modal-body h3 — small, tracked, uppercase, cyan. Not a display face:
+       the section heads are signposts, and the drip/poster face at 15px reads as
+       another headline competing with the dialog title. */
+    .info-page h3 {
+      margin: 8px 0 -4px; font-family: inherit;
+      font-size: 15px; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase;
+      color: var(--dlg-cyan);
+    }
+    .info-page p, .info-page li { margin: 0; font-size: 15px; line-height: 1.6; }
+    .info-page ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+    .info-page table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+    .info-page td, .info-page th { padding: 8px 6px; border-bottom: 1px solid var(--hairline); text-align: left; vertical-align: middle; }
+    .info-page th { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dlg-dim); font-weight: 800; }
+    .info-page td:last-child, .info-page th:last-child { text-align: right; }
+    /* fixed name column: pay cells keep their own line, never wrap mid-figure */
+    .info-page td:first-child { width: 38%; }
+    .info-page td:not(:first-child) { white-space: nowrap; }
+    .pay-sym { width: 30px; height: 30px; vertical-align: middle; }
+    /* Controls page: every button is unlabelled ART, so the info must DEPICT each
+       one next to its description (Stake approval — raised on a sibling game). */
+    /* the generic paytable rules right-align and nowrap every non-first cell —
+       undo both here or the control descriptions become one unwrapped right-aligned line */
+    .ctl-table td:first-child { width: 76px; text-align: center; white-space: nowrap; }
+    .ctl-table td:last-child, .ctl-table td:not(:first-child) { text-align: left; white-space: normal; }
+    .ctl-ico { width: 34px; height: 34px; object-fit: contain; vertical-align: middle; display: inline-block; }
+    /* the depicted controls are kit SVGs now, drawn through currentColor */
+    .ctl-svg { color: #fff; }
+    /* Play is a filled disc on the bar, so depict it as one rather than as a
+       bare arrow — the shape is half of what the player recognises. */
+    .ctl-disc {
+      display: inline-grid; place-items: center; border-radius: 50%;
+      background: #fff; color: #17151c;
+    }
+    .ctl-disc svg { width: 66%; height: 66%; }
+    .ctl-coin { width: 36px; height: 36px; }
+    .ctl-burger {
+      background: rgba(20, 12, 34, 0.9); border-radius: 6px; padding: 6px 5px;
+      display: inline-flex; flex-direction: column; justify-content: center; gap: 3px;
+    }
+    .ctl-burger span { display: block; width: 20px; height: 3px; border-radius: 2px; background: #fff; }
+    /* winning / losing examples */
+    .ex-good { border-left: 3px solid var(--dlg-cyan); padding-left: 8px; margin: 0; }
+    .ex-bad { border-left: 3px solid var(--poppy); padding-left: 8px; margin: 0; }
+    /* PP's .modal-fine — the fine print is dimmer, not just smaller */
+    .legal { font-size: 11.5px; line-height: 1.5; color: var(--dlg-dim); opacity: 1; margin: 0; }
+
+    /* ============================================ GET BONUS — cards side by side
+       Ported from Paint Possession's `.modal.bonus` (game/index.html). The cards
+       sit ACROSS, not stacked, and each one carries its own full-bleed action
+       button welded to its bottom edge — so there is no select-then-accept step
+       and no footer. Below 760px the row folds to two columns, below 380px to
+       one, and the GRID scrolls on one axis. */
+    /* NO PANEL. The cards ARE the dialog: they sit straight on the dimmed game
+       with a centred title above them and the ✕ in the screen's corner. Every
+       panel property of `.modal` is unwound here. */
+    .modal.bonus {
+      width: min(1480px, 97vw); max-height: 96vh; padding: 0; gap: 14px;
+      background: none; border: 0; box-shadow: none; border-radius: 0;
+      overflow: visible;
+    }
+    .modal.bonus .modal-head { justify-content: center; font-size: clamp(16px, 2.4vw, 22px); }
+    /* ✕ to the screen corner, as an outline ring */
+    .modal.bonus .x-btn {
+      position: fixed; top: 14px; right: 14px;
+      width: 40px; height: 40px;
+      background: none !important; border: 2px solid rgba(255, 255, 255, 0.65) !important;
+      color: #fff; font-size: 17px;
+    }
+    /* THE WHITE PLAY-AMOUNT BOX. Label, value, then the two steppers beneath. */
+    .bonus-amount {
+      align-self: center;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      background: #fff; color: #17151c;
+      border-radius: var(--dlg-r); padding: 12px 30px; margin: 0;
+    }
+    .ba-k {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+      color: #6b6875;
+    }
+    .ba-v {
+      font-weight: 800; font-size: clamp(18px, 2.4vw, 26px);
+      color: #17151c; font-variant-numeric: tabular-nums;
+      min-width: 96px; text-align: center; line-height: 1.1;
+    }
+    .ba-steps { display: flex; gap: 8px; }
+    /* dark chips on the white box, exactly as the reference draws them */
+    #scrim .modal.bonus .step-btn {
+      width: 52px; height: 40px; min-width: 52px; min-height: 40px;
+      background: #26242c !important; border: 0 !important; color: #fff;
+      border-radius: var(--dlg-r); font-size: 20px;
+    }
+    #scrim .modal.bonus .step-btn:disabled { opacity: 0.35; }
+    .bonus-grid {
+      /* FIVE cards now (Rush, Fresh Catch, Big Slice, Kaiten Lock, Midnight).
+         `auto-fit` + a minimum column keeps them on one row while they fit and
+         wraps them itself when they don't, instead of a hard-coded count that
+         has to be edited every time a mode is added. */
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px;
+      overflow-x: hidden; overflow-y: auto;
+      /* These three keep the cards WHOLE on a short screen, and all three are
+         load-bearing:
+           `align-content: start` — the default `stretch` sizes rows to this
+             container rather than to the cards;
+           `grid-auto-rows: max-content` — a card is `overflow:hidden`, which sets
+             its automatic minimum size to ZERO, so without this the grid happily
+             crushes a 430px card into a 138px row and the price and the action
+             button are simply clipped away. This is what makes the SCROLLER
+             actually scroll instead of compress;
+           `min-height: 0` — a flex child will not shrink below content, and
+             therefore will not scroll, until you say so. */
+      align-content: start;
+      grid-auto-rows: max-content;
+      min-height: 0;
+    }
+    @media (max-width: 900px) { .bonus-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 760px) { .bonus-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 380px) { .bonus-grid { grid-template-columns: 1fr; } }
+    /* WHITE CARDS. No border, no dark panel behind them — the card is the only
+       surface. Square top corners, flat bottom so the action button welds on. */
+    .bonus-card {
+      display: grid; grid-template-rows: auto auto 1fr auto auto auto; gap: 8px;
+      padding: 18px 16px 0;
+      border-radius: var(--dlg-r) var(--dlg-r) 0 0; border: 0;
+      background: #fff; color: #17151c;
+      overflow: hidden; text-align: center;
+    }
+    /* Unaffordable at the current play amount — dimmed on the CARD, so the price
+       is visible as the reason rather than the player finding out at an Accept
+       button they had to reach first. */
+    .bonus-card.broke { opacity: 0.55; }
+    .bc-name {
+      font-weight: 800; font-size: clamp(15px, 1.5vw, 21px); line-height: 1.2;
+      letter-spacing: 0.02em; text-transform: uppercase; color: #17151c;
+    }
+    .bc-blurb { font-size: clamp(13px, 1.05vw, 15px); line-height: 1.35; color: #3f3d47; }
+    /* The art row is the card's `1fr`, so its height is whatever is left over.
+       The image therefore fills the row and lets `object-fit: contain` scale it —
+       sizing it by WIDTH instead (`width: min(100%,168px)` + a max-height) keeps
+       the intrinsic aspect, overflows a short row, and gets cropped by the
+       hidden overflow. Same reason the card's own `min-height` is 0: it must be
+       free to shrink on a phone rather than push the price off the card. */
+    /* A real height, not just a floor. The art row is a `1fr` but the cards are
+       content-sized (see the grid's `align-content`), so `1fr` has nothing to
+       distribute and the art would sit at its minimum forever — a postage stamp
+       on a 600px card. This scales with the viewport instead.
+       `background:none; box-shadow:none; border-radius:0` undo the OLD `.bc-art`
+       rule further down the sheet — back when `.bc-art` was the class on the
+       <img> itself it carried a radius and a brown drop-shadow, and on a white
+       card that painted a grey plate behind every image. */
+    .bc-art {
+      position: relative; height: clamp(130px, 34vh, 340px); overflow: hidden;
+      background: none; box-shadow: none; border-radius: 0;
+    }
+    .bc-art img {
+      /* Pinned, not flowed. As a grid item `height:100%` resolved against an
+         indefinite containing block and silently fell back to `auto`, so the
+         image kept its intrinsic 678×1010 aspect at the card's width — 210px
+         tall inside a 119px row — and the hidden overflow cropped it into a
+         square. `inset:0` gives it the row's definite box, and only then does
+         `object-fit: contain` letterbox instead of crop. */
+      position: absolute; inset: 0; margin: auto;
+      width: 100%; height: 100%; max-width: 340px; object-fit: contain;
+      border-radius: 0; box-shadow: none;
+      /* No shadow at all. On a white card any drop reads as a grey smudge around
+         the art, which is exactly what "remove the grey border and shadow"
+         meant — the card art already carries its own neon frame. */
+      filter: none;
+    }
+    .bc-vol { font-size: clamp(12px, 1vw, 14px); font-style: italic; color: #56535f; }
+    .bc-price {
+      font-weight: 800; font-size: clamp(20px, 2.1vw, 30px); color: #17151c;
+      font-variant-numeric: tabular-nums; padding-bottom: 14px; overflow-wrap: anywhere;
+    }
+    /* THE BIG BUTTON. Full-bleed to the card's edges (negative margin against the
+       card's 16px side padding), square, flat, no border — it is the bottom of
+       the card, not a control sitting on it. */
+    .bc-go {
+      min-height: 54px; margin: 0 -16px;
+      border: 0; border-radius: 0;
+      font-family: inherit;
+      font-weight: 800; font-size: clamp(15px, 1.4vw, 19px); letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #fff; cursor: pointer;
+      background: var(--act-green);
+      transition: background 0.15s var(--ease), transform 0.09s var(--ease);
+    }
+    /* ORANGE = a mode you then play in yourself. GREEN = it starts on press.
+       Fresh Catch loads the very next round and hands control straight back, so
+       it is the orange one; the other two run a whole bonus for you. */
+    .bc-go.activate { background: var(--act-orange); }
+    .bc-go:disabled { background: #c9c7d0; color: #fff; cursor: default; }
+    .bc-go:active:not(:disabled) { transform: scale(0.98); }
+    @media (hover: hover) {
+      .bc-go:not(:disabled):hover { background: var(--act-green-2); }
+      .bc-go.activate:not(:disabled):hover { background: var(--act-orange-2); }
+    }
+
+    /* ACTIVE state for Fresh Catch — the mode toggle. The bar's coin gets a ring
+       and a badge so the player can see at a glance that every play is costing
+       5x, and the card in the menu turns coral with a Turn Off button. */
+    #btn-buy .coin-badge {
+      display: none; position: absolute; left: 50%; bottom: -7px;
+      transform: translateX(-50%);
+      padding: 1px 7px; border-radius: 999px;
+      background: #f66151; color: #fff;
+      font-size: 9px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase;
+      white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.5);
+    }
+    /* The badge needs a positioned host. In LANDSCAPE `.coinbtn` is already
+       `position:absolute` (it hangs off the left edge of the bar), so touching
+       `position` there rips the coin out of that anchor and it vanishes off the
+       bar — which is exactly what a blanket `#btn-buy.active{position:relative}`
+       did the moment a mode was switched on. Only PORTRAIT needs it, where the
+       coin is a static grid item. */
+    body:not(.landscape) #btn-buy { position: relative; }
+    #btn-buy.active .coin-badge { display: block; }
+    #btn-buy.active svg { filter: drop-shadow(0 0 8px rgba(246, 97, 81, .95)); }
+    .bonus-card.on { outline: 3px solid #f66151; outline-offset: -3px; }
+    .bc-go.off { background: #6b6875; }
+    @media (hover: hover) { .bc-go.off:not(:disabled):hover { background: #565462; } }
+
+    /* Blade Select still uses the old two-row list — it is a MODE picker with no
+       price and no per-card action, so the card grid would be the wrong shape. */
+    .buy-card {
+      position: relative;
+      display: flex; align-items: center; gap: 12px;
+      background: linear-gradient(180deg, rgba(244, 236, 216, 0.075), rgba(11, 10, 15, 0.5));
+      border: 1px solid var(--hairline); border-radius: var(--r-m);
+      padding: 12px; margin: 0; cursor: pointer; text-align: left;
+      transition: border-color 150ms, background 150ms;
+    }
+    .buy-card.selected {
+      border-color: rgba(255, 216, 77, 0.7); background: rgba(255, 216, 77, 0.12);
+    }
+    .buy-card .bc-title {
+      font-family: 'GDTitle', 'Baloo2'; font-weight: 900; font-size: 15px;
+      letter-spacing: 0.05em; color: var(--cream);
+    }
+    .buy-card .bc-desc { font-size: 11.5px; line-height: 1.32; color: var(--dlg-dim); opacity: 1; }
+
+    /* PP's menu rows: a hairline strip per row, label left, control right. */
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; min-height: var(--tap);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--hairline); border-radius: var(--dlg-r);
+      font-size: 13px;
+    }
+    .toggle-row small { color: var(--dlg-dim); opacity: 1 !important; }
+    /* Flat track, flat knob. The carved-groove/rosette treatment belonged to the
+       wooden panel that no longer exists. */
+    .switch { position: relative; width: 52px; height: 28px; flex: none; cursor: pointer; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .switch .track {
+      position: absolute; inset: 0; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid var(--hairline);
+      box-shadow: none;
+      transition: background 200ms, border-color 200ms;
+    }
+    .switch input:checked + .track {
+      background: var(--act-green); border-color: transparent;
+    }
+    .switch .knob {
+      position: absolute; top: 3px; left: 3px; width: 22px; height: 22px;
+      background: #fff;
+      border-radius: 50%; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+      transition: left 200ms var(--ease);
+    }
+    .switch input:checked ~ .knob { left: 27px; }
+
+    /* feature trigger / summary card */
+    #feature-card {
+      position: absolute; inset: 0; z-index: 16; display: none;
+      align-items: center; justify-content: center;
+      background: rgba(30, 22, 10, 0.55); backdrop-filter: blur(5px);
+    }
+    #feature-card.open { display: flex; }
+    /* Dismiss by tapping ANYWHERE on the card (see cards.ts) — the ✕ is the
+       explicit affordance for anyone who wants a button to aim at. */
+    #feature-card.open { cursor: pointer; }
+    #fc-close {
+      position: absolute; top: max(10px, env(safe-area-inset-top)); right: 12px;
+      width: 40px; height: 40px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: none; border: 2px solid rgba(255, 255, 255, 0.6);
+      color: #fff; font-size: 16px; line-height: 1; cursor: pointer;
+      z-index: 3;
+    }
+    @media (hover: hover) { #fc-close:hover { background: rgba(255, 255, 255, 0.14); } }
+    @media (max-height: 500px) and (orientation: landscape), (max-height: 300px) {
+      #fc-close { width: 30px; height: 30px; font-size: 13px; top: 6px; right: 6px; }
+    }
+    #fc-inner {
+      --plaque-w: min(230px, 52vw);
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      max-width: min(400px, 88vw); text-align: center;
+      animation: modalIn 400ms var(--ease); padding: 10px;
+    }
+    #fc-plaque { width: var(--plaque-w); display: none; filter: drop-shadow(0 8px 24px rgba(45,30,10,.5)); }
+    #fc-art { display: none; gap: 10px; justify-content: center; }
+    #fc-art.show { display: flex; }
+    #fc-art img {
+      width: clamp(54px, 14vw, 84px);
+      filter: drop-shadow(0 6px 14px rgba(45, 30, 10, 0.5));
+      animation: chestIn 500ms var(--ease) backwards;
+    }
+    #fc-art img:nth-child(2) { animation-delay: 130ms; }
+    #fc-art img:nth-child(3) { animation-delay: 260ms; }
+    @keyframes chestIn { from { transform: translateY(-46px) scale(0.3); opacity: 0; } }
+    /* summary: the top find sits in the museum plaque's frame — both margins key
+       off --plaque-w so the composition survives the popout override below */
+    #fc-inner.has-plaque #fc-art { margin-top: calc(var(--plaque-w) * -0.66); margin-bottom: calc(var(--plaque-w) * 0.32); }
+    #fc-inner.has-plaque #fc-art img { width: clamp(48px, 12vw, 72px); }
+    /* NOTE: these rules tie on specificity with the gradient treatment at the top
+       of the sheet and win on source order — so the STROKE colour here is what the
+       text actually reads as. It was `var(--wood-deep)` (#6b4522, brown) at 4px,
+       which swamped the fill and made the whole headline look brown. Teal (user). */
+    #fc-title {
+      font-family: 'GDTitle', 'Baloo2'; font-weight: 800; font-size: clamp(30px, 8vw, 54px);
+      color: #a8fff5; -webkit-text-stroke: 4px #06231f; paint-order: stroke fill;
+      text-shadow: 0 3px 0 #06231f, 0 8px 30px rgba(4,32,28,.6);
+    }
+    #fc-sub { font-family: 'GDTitle', 'Baloo2'; font-weight: 700; font-size: clamp(14px, 3.4vw, 19px); color: var(--cream); }
+    #fc-amount { font-family: 'GDTitle', 'Baloo2'; font-weight: 800; font-size: clamp(26px, 7vw, 46px); color: #a8fff5; font-variant-numeric: tabular-nums; -webkit-text-stroke: 3px #06231f; paint-order: stroke fill; text-shadow: 0 3px 0 #06231f, 0 0 30px rgba(120,255,240,.8); }
+    #fc-stats { font-size: 12.5px; color: var(--cream); opacity: .9; }
+    /* the briefing list on a bonus trigger card */
+    #fc-bullets {
+      display: none; margin: 2px 0 0; padding: 12px 18px;
+      list-style: none; text-align: left;
+      max-width: min(460px, 88vw);
+      background: rgba(10, 8, 16, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.14); border-radius: var(--dlg-r);
+      font-size: clamp(13px, 3vw, 15px); line-height: 1.5; color: #f2f0f5;
+    }
+    #fc-bullets.show { display: block; }
+    #fc-bullets li { position: relative; padding-left: 16px; }
+    #fc-bullets li + li { margin-top: 7px; }
+    /* a flat pink dash, not a bullet glyph — the list has to read fast */
+    #fc-bullets li::before {
+      content: ''; position: absolute; left: 0; top: 0.62em;
+      width: 8px; height: 2px; border-radius: 1px; background: var(--dlg-pink, #ff2e88);
+    }
+    #fc-bullets b { color: #fff; }
+    @media (max-height: 500px) and (orientation: landscape), (max-height: 300px) {
+      #fc-bullets { padding: 6px 12px; font-size: 11.5px; line-height: 1.35; }
+      #fc-bullets li + li { margin-top: 3px; }
+    }
+    #fc-btn { padding: 10px 30px; font-size: 16px; }
+
+    /* big win overlay */
+    #bigwin {
+      position: absolute; inset: 0; z-index: 15; display: none;
+      align-items: center; justify-content: center; flex-direction: column;
+      pointer-events: none;
+    }
+    #bigwin.open {
+      display: flex;
+      background: radial-gradient(ellipse at center, rgba(30, 22, 10, 0.42) 20%, rgba(30, 22, 10, 0.78));
+      backdrop-filter: blur(4px);
+      pointer-events: auto !important;
+    }
+    #bigwin-plaque {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      width: min(380px, 86vw); z-index: 0;
+      filter: drop-shadow(0 10px 30px rgba(45, 30, 10, 0.6));
+      animation: tierIn 500ms var(--ease);
+    }
+    #bigwin-tier, #bigwin-amount, #bigwin-tap { position: relative; z-index: 1; }
+    /* front-page banner — shown on EPIC/MEGA+ and max win */
+    #bigwin-news {
+      position: relative; z-index: 1; display: none;
+      width: clamp(180px, 52vw, 300px); margin-bottom: 14px;
+      filter: drop-shadow(0 8px 22px rgba(45, 30, 10, 0.6));
+      animation: newsIn 560ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+    }
+    #bigwin.news #bigwin-news { display: block; }
+    @keyframes newsIn { from { transform: scale(0.2) rotate(-14deg); opacity: 0; } }
+    /* bold tier banner (BIG/MEGA/EPIC/MAX WIN) — zooms in big, centre screen */
+    /* two-layer win banner: stone plaque slams in, gold letters pop on top after */
+    /* The hero is the PLAQUE'S BOX, and every child is placed as a percentage of
+       it — so the box has to match the painted art exactly.
+       It used to size the art with `max-height: 52vh; object-fit: contain`, which
+       letterboxes: on a short screen the element stayed full width while the
+       painted plaque shrank inside it, and the wordmark and amount — positioned
+       against the element — drifted off the art. Bounding the WIDTH by height
+       instead (the plaques are ~1.8:1, so 96vh of width is ~52vh of height) keeps
+       the box and the art identical at every size.
+       `container-type` lets the amount size itself off the plaque rather than the
+       viewport; it needs the explicit width above it to be safe. */
+    #bigwin-hero {
+      position: relative; display: none; margin-bottom: 8px;
+      width: min(780px, 96vw, 96vh);
+      container-type: inline-size;
+    }
+    #bigwin.banner #bigwin-hero { display: block; }
+    #bigwin-spine {
+      position: absolute; inset: -14%; width: 128%; height: 128%; z-index: 1;
+      display: none; pointer-events: none;
+    }
+    #bigwin.spine-ready.banner #bigwin-hero { aspect-ratio: 1.32; }
+    #bigwin.spine-ready.banner #bigwin-spine { display: block; }
+    #bigwin.spine-ready.banner #bigwin-plaque-art,
+    #bigwin.spine-ready.banner #bigwin-letters,
+    #bigwin.spine-ready.banner #bigwin-news { display: none; }
+    #bigwin.spine-ready.banner #bigwin-amount { top: 77%; }
+    #bigwin-plaque-art {
+      display: block; width: 100%; height: auto;
+      filter: drop-shadow(0 12px 34px rgba(10, 22, 8, 0.8));
+      animation: plaqueSlam 540ms cubic-bezier(0.2, 1.3, 0.3, 1) both;
+    }
+    /* The wordmark sits in the UPPER half of the frame's interior, leaving the
+       band beneath it free for the amount. Measured off the art: the interior
+       runs ~26%–72% of the plaque's height, and the wordmark at 74% width is
+       ~35% of it — so centring it at 40% seats it under the top rail and leaves
+       a clear band from about 58% down. */
+    #bigwin-letters {
+      position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%);
+      width: 70%; object-fit: contain; z-index: 2;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
+      animation: lettersPop 520ms 210ms cubic-bezier(0.2, 1.6, 0.35, 1) both;
+    }
+    #bigwin.banner #bigwin-plaque, #bigwin.banner #bigwin-tier, #bigwin.banner #bigwin-news { display: none; }
+    @keyframes plaqueSlam {
+      0% { transform: scale(0.12) rotate(-5deg); opacity: 0; }
+      70% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1) rotate(0); opacity: 1; }
+    }
+    @keyframes lettersPop {
+      0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0; }
+      65% { transform: translate(-50%, -50%) scale(1.15) rotate(2deg); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1) rotate(0); opacity: 1; }
+    }
+    /* (The old `.bc-art` image rule lived here — a radius plus a brown drop
+       shadow, from when `.bc-art` was the class on the <img> in the stacked buy
+       list. `.bc-art` is now the art WRAPPER in the card grid, and being later
+       in the sheet this rule out-ranked the new one and painted a grey plate
+       behind every image on the white cards. Nothing uses it any more.) */
+    /* same story as #fc-title: the stroke here is what the eye reads. Teal (user). */
+    #bigwin-tier {
+      font-family: 'GDTitle', 'Baloo2'; font-weight: 800;
+      font-size: clamp(34px, 9vw, 72px); letter-spacing: 0.02em; color: #a8fff5;
+      -webkit-text-stroke: 4px #06231f; paint-order: stroke fill;
+      text-shadow: 0 3px 0 #06231f, 0 8px 30px rgba(4, 32, 28, 0.6);
+      animation: tierIn 500ms var(--ease);
+    }
+    /* Seated in the plaque's lower band rather than flowed under the whole
+       thing. Sized off the PLAQUE (`%` of the hero's own width) instead of the
+       viewport, so the number can never outgrow the frame it sits in — a `vw`
+       size stayed put while the plaque shrank to `min(780px, 96vw)`. */
+    #bigwin-amount {
+      position: absolute; left: 50%; top: 63%; transform: translate(-50%, -50%);
+      z-index: 3; width: 76%; text-align: center; white-space: nowrap;
+      font-family: 'GDTitle', 'Baloo2'; font-weight: 800;
+      font-size: clamp(20px, 8cqw, 62px); line-height: 1;
+      color: #a8fff5; font-variant-numeric: tabular-nums;
+      -webkit-text-stroke: 3px #06231f; paint-order: stroke fill;
+      text-shadow: 0 3px 0 #06231f, 0 0 34px rgba(120, 255, 240, 0.85);
+      animation: lettersPop 520ms 300ms cubic-bezier(0.2, 1.6, 0.35, 1) both;
+    }
+    @keyframes tierIn { from { transform: scale(0.4); opacity: 0; } }
+    #bigwin-tap { margin-top: 12px; font-family: 'GDTitle', 'Baloo2'; font-weight: 700; font-size: 13px; color: var(--cream); opacity: 0.8; }
+
+    #sweep-counter {
+      /* sits in the sky band above the grid (was top:50% — dead-center over the
+         live tiles); the persistent below-board #msg-line carries it too */
+      position: absolute; top: 26%; left: 50%; transform: translate(-50%, -50%);
+      display: none; z-index: 14; pointer-events: none;
+      font-family: 'GDTitle', 'Baloo2'; font-weight: 800; font-size: clamp(22px, 6vw, 40px);
+      /* teal to match the spin button (user); was bright gold on a brown #170b03
+         stroke. Keep the thick dark stroke — it's what makes it readable over
+         the live tiles. */
+      color: #a8fff5; -webkit-text-stroke: 3.5px #06231f; paint-order: stroke fill;
+      text-shadow: 0 3px 0 #06231f, 0 0 18px rgba(0, 0, 0, 0.8);
+    }
+
+    /* loading */
+    #brand-loader {
+      position: fixed; inset: 0; z-index: 60;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden; background: #000;
+      opacity: 1; transition: opacity 220ms linear;
+    }
+    #brand-loader.finishing { opacity: 0; pointer-events: none; }
+    #brand-loader video {
+      display: block; width: min(72vw, 640px); max-width: 100%; max-height: 72vh;
+      object-fit: contain;
+    }
+    @media (max-aspect-ratio: 1/1) {
+      #brand-loader video { width: min(86vw, 520px); }
+    }
+    #loader {
+      position: absolute; inset: 0; z-index: 50;
+      /* solid colour + gradient UNDER the splash image so the loader is NEVER
+         transparent while loading.webp downloads — was flashing the body green
+         and the raw HUD through before the splash painted */
+      background-color: #d9ba6e;
+      background-image: url('/assets/ui/loading.webp'), linear-gradient(180deg, #f0dfae, #d9ba6e);
+      background-size: cover; background-position: center; background-repeat: no-repeat;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    }
+    #loader img.logo {
+      width: min(340px, 52vw, 46vh); margin: 0 auto;
+      filter: drop-shadow(0 6px 22px rgba(0, 0, 0, .55));
+    }
+    /* Portrait splash puts her head high, so the wordmark sits centred in the
+       frame rather than crowding her; landscape keeps it above the bar. */
+    body:not(.landscape) #loader img.logo { width: min(300px, 68vw); }
+    /* desktop/landscape gets the wide loading splash instead of the portrait one */
+    body.landscape #loader { background-image: url('/assets/bg/loading_l.webp'), linear-gradient(180deg, #16241a, #0c130d); }
+    body.landscape #loader-note { color: #d7ffe6; text-shadow: 0 1px 4px rgba(0,0,0,.75); }
+    /* apply the wide night splash IMMEDIATELY on wide viewports (before JS adds
+       .landscape) so desktop never flashes the stretched portrait splash */
+    @media (min-aspect-ratio: 1/1) {
+      #loader { background-image: url('/assets/bg/loading_l.webp'), linear-gradient(180deg, #16241a, #0c130d); }
+      #loader-note { color: #d7ffe6; text-shadow: 0 1px 4px rgba(0,0,0,.75); }
+    }
+    #loader-note, #loader-start { text-shadow: 0 1px 3px rgba(245,233,208,.8); }
+    /* was gold-on-brown from Gold Digga — now the game's own pink/cyan on a
+       dark track, which reads on both the day and night splashes */
+    #loader-bar {
+      width: min(300px, 62vw); height: 10px; border-radius: 999px;
+      background: rgba(8, 6, 14, 0.55); overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+    }
+    #loader-fill {
+      height: 100%; width: 0%; border-radius: 999px; transition: width 300ms;
+      background: linear-gradient(90deg, #3fe0cf, #ff2e88);
+      box-shadow: 0 0 12px rgba(255, 46, 136, 0.65);
+    }
+    #loader-start {
+      display: none; background: none; border: none; box-shadow: none;
+      padding: 6px; color: #fff; font-weight: 700; font-size: 16px;
+      letter-spacing: .03em; text-shadow: 0 2px 6px rgba(0,0,0,.85);
+      animation: loaderPulse 1.5s ease-in-out infinite;
+    }
+    @keyframes loaderPulse { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
+    #loader-note { font-family: 'GDTitle', 'Baloo2'; font-weight: 700; color: var(--wood-deep); font-size: 13px; }
+
+    /* replay */
+    #replay-badge {
+      position: absolute; top: max(6px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+      z-index: 18; display: none;
+      font-family: 'GDTitle', 'Baloo2'; font-weight: 800; font-size: 12px; letter-spacing: 0.12em;
+      color: var(--ink); background: var(--gold); border-radius: 999px; padding: 4px 14px;
+      box-shadow: var(--shadow);
+    }
+
+    /* #brand img (1-0-1) outranks a bare id (1-0-0), so the hide must carry
+       the same compound selector or it silently never applies */
+    @media (max-width: 640px) {
+      /* mobile portrait: show the logo at ~half its desktop size and drop the
+         little mascot face thumbnail next to it (user request) */
+      /* NO LOGO IN PORTRAIT (owner call). On a phone the board wants the full
+         width and the wordmark is already the first thing the loading screen
+         shows, so it earns nothing here and crowds the meter. `#brand` itself
+         stays — the dock face lives in it. */
+      #brand img#brand-logo { display: none; }
+      #dock-face { display: none; }
+      /* signal meter at HALF size on mobile, and a tight topbar so the board
+         rides ~100px higher (user request) */
+      #meter-box { width: clamp(46px, 8vh, 60px); }
+      #meter-value { font-size: clamp(11px, 2.3vh, 16px); }
+      #meter-label { font-size: clamp(5px, 1vh, 7px); top: 22%; }
+      #topbar { padding: max(3px, env(safe-area-inset-top)) 8px 0; }
+      /* Stake approval: info text must stay readable on phones — a sibling game was
+         rejected for "certain text in the info is too small in the Mobile view".
+         The info is a scrolling modal, so bigger type costs nothing but scroll. */
+      #m-info .info-page, #m-info .info-page p { font-size: 14px; line-height: 1.5; }
+      #m-info .info-page h3 { font-size: 16.5px; }
+      #m-info .info-page table { font-size: 13.5px; }
+      #m-info .legal { font-size: 12.5px; opacity: 0.95; }
+      #m-info .info-tab { font-size: 13px; }
+      #m-info .ctl-ico { width: 30px; height: 30px; }
+      /* Portrait phones: the meter sits CENTRED on screen with its n/8 pips
+         directly underneath, also centred (user). The logo stays pinned left, so
+         the meter is taken out of the flex flow and centred on the viewport.
+         #pips-row goes back IN FLOW here: the portrait board is flush to the top,
+         so an absolute pips row would hang over the grid — in flow it grows the
+         meter column and the board starts below it. */
+      #topbar { position: relative; justify-content: center; }
+      /* logo pinned left and OUT of the flow, so the meter column centres on the
+         viewport rather than on the leftover space */
+      #brand { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); }
+      #meter-col { margin-right: 0; display: flex; flex-direction: column; align-items: center; }
+      #pips-row { position: static; transform: none; min-height: 8px; padding: 0; gap: 4px; }
+      .pip { font-size: clamp(8px, 1.5vh, 10px); padding: 1px 6px 1px 2px; }
+    }
+
+    /* covers ALL phone widths (incl. 414/428/430px Pro-Max-class) — above 400px
+       the default large controls + Get Bonus plate overran the grid columns */
+    @media (max-width: 460px) {
+      #controls { padding: 4px 6px 2px; gap: 4px; }
+      .ctl-group { gap: 4px; }
+      .wood-btn { min-width: 38px; min-height: 38px; font-size: 13px; }
+      .step-btn { min-width: 28px; min-height: 28px; font-size: 16px; }
+      #bet-box { padding: 3px 4px; gap: 3px; }
+      #bet-value { min-width: 44px; font-size: 12px; }
+      #spin-btn { width: clamp(56px, 10.5vh, 72px); height: clamp(56px, 10.5vh, 72px); }
+      #footer { padding: 2px 8px max(4px, env(safe-area-inset-bottom)); }
+      .money-block { min-width: 70px; }
+      #meter-box { width: 76px; }
+      #bonus-btn img { max-height: 38px; }
+    }
+
+    @media (max-width: 380px) {
+      #depth-pills { flex: 0 1 auto; min-width: 0; }
+      .pill { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    }
+
+    /* iPhone-SE-class widths (≤340px): the 3 right-side buttons + Get Bonus
+       plate overrun the grid columns → tighten buttons, gaps and the spin hero
+       so nothing spills off the right edge */
+    @media (max-width: 340px) {
+      #controls { gap: 3px; padding: 4px 5px 2px; }
+      .ctl-group { gap: 3px; }
+      .wood-btn { min-width: 33px; min-height: 33px; font-size: 12px; }
+      #spin-btn { width: 56px; height: 56px; }
+      #bet-box { gap: 2px; padding: 2px 3px; }
+      #bonus-btn img { max-height: 34px; }
+      #sound-btn { min-width: 34px; min-height: 34px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+    }
+
+    /* popout-S / tiny viewports: HUD leaves the flex flow and pins to left/right
+       columns so the board can take the full height (design doc §15 gate:
+       nothing over the grid, junk lows readable at 400x225) */
+    /* ── POPOUT / SHORT-LANDSCAPE ────────────────────────────────────────────
+       Stake's mini-player: Popout-S 400×225 and Popout-L 800×450 (also landscape
+       phones). The in-flow HUD rows cannot coexist with a board sized off the
+       viewport HEIGHT — the board ends up under the logo, the bet cluster and the
+       spin. Stake requires that nothing overlap the grid, so pin the HUD, the
+       controls and the footer into side columns and give the board the whole
+       middle. `--pcol` and the widget sizes scale with height so Popout-L is not
+       a blown-up Popout-S. KEEP THIS BLOCK LAST: several rules below tie on
+       specificity with the desktop/mobile ones and win only on source order.
+       The JS `tiny` flag in main.ts relayout() MUST match this query — if the CSS
+       pins the columns while the JS still runs the `wide` branch, the board is
+       positioned for a layout that isn't on screen. */
+    @media (max-height: 500px) and (orientation: landscape),
+           (max-width: 480px) and (max-height: 300px),
+           (max-height: 260px) {
+      :root { --popout: 1; --pcol: clamp(96px, 26vh, 150px); }
+      #dock-face { width: clamp(24px, 7vh, 38px); height: clamp(24px, 7vh, 38px); }
+      #spin-btn { width: clamp(46px, 15vh, 78px); height: clamp(46px, 15vh, 78px); border-width: 3px; }
+      .wood-btn { min-width: 30px; min-height: 30px; font-size: 12px; }
+      #pips-row, #equation-line { display: none; }
+      .pill { font-size: 7px; padding: 2px 6px; text-align: center; }
+      #meter-box { width: clamp(62px, 18vh, 96px); margin: 0 auto; }
+      #meter-value { font-size: clamp(13px, 3.6vh, 19px); }
+      .money-value { font-size: clamp(12px, 3vh, 17px); }
+      #msg-line { min-height: 14px; font-size: clamp(10px, 2.6vh, 14px); }
+      /* the desktop rule (#brand img#brand-logo) outranks a plain `#brand img`,
+         so match its specificity here or the full-size logo spills over the grid */
+      #brand img#brand-logo {
+        display: block; height: clamp(34px, 12vh, 56px);
+        max-width: calc(var(--pcol) - 8px); object-fit: contain; animation: none;
+      }
+
+      #hud { display: block; }
+      /* top | left+right | bottom — the bottom inset reserves the announcement
+         strip's band so #msg-line sits UNDER the grid rather than across it */
+      /* Full width. The board is POSITIONED by relayout() (it measures the bar
+         and sizes the board to the space above it), so this only needs to give
+         it the whole stage rather than a middle band between two columns that
+         no longer exist. */
+      #board-slot { position: absolute; inset: 2px; }
+      /* a top ROW again, not a left column — the logo and meter flank the top
+         of the stage exactly as they do on desktop, just smaller */
+      #topbar {
+        position: absolute; left: 0; right: 0; top: 0; width: auto;
+        flex-direction: row; align-items: flex-start; justify-content: space-between;
+        gap: 4px; padding: 3px 6px;
+      }
+      /* the ≤640px mobile block pulls #brand out of the flow (absolute, top:50%)
+         to centre the portrait meter — inside the popout column that parks the
+         logo exactly BEHIND the meter (Stake round 4: "the name of the game is
+         missing" at Popout-S). Re-anchor it in the column flow. Stacking face
+         over logo also keeps the pair inside --pcol: side by side they were
+         wider than the column and shoved the logo over the board's left edge
+         (round 4's Popout-L screenshot). */
+      #brand {
+        position: static; transform: none; justify-content: flex-start;
+        flex-direction: row; align-items: center; gap: 4px; overflow: visible;
+      }
+      #depth-pills { flex-direction: row; gap: 3px; }
+      /* #controls IS NOT PINNED HERE ANY MORE. It used to be a right-hand column
+         (`right:8px; top:0; bottom:0; width:var(--pcol)`), which was correct for
+         the bespoke HUD that no longer exists — the kit bar is a horizontal
+         cluster and cannot live in a 96–150px column. Forced into one it drew at
+         the TOP of the screen over the board at 640×360 and 800×450, and pushed
+         the SPIN entirely off the right edge at 400×225 (measured: button at
+         x=404 in a 400px viewport — the game could not be played).
+         The kit's own bottom-band geometry is correct at these sizes; `body.popout`
+         (set in relayout) shrinks every control by token. So: no override. */
+      #sound-btn { display: none; }
+      /* fit the −/value/+ cluster inside the pinned column (it was spilling off
+         the right edge): drop the PLAY label (−/value/+ is self-evident) and
+         keep the whole cluster inside the column box. The value plate's generic
+         10px side padding and 28px min-width made the trio wider than --pcol at
+         every popout size (round 4: "+ is cut off screen") — tighten all three. */
+      #bet-box { padding: 2px; gap: 1px; justify-content: center; max-width: calc(var(--pcol) - 6px); }
+      #bet-label { display: none; }
+      #bet-box > div { padding: 1px 2px; }
+      .step-btn { min-width: clamp(20px, 6vh, 30px); min-height: clamp(20px, 6vh, 30px); font-size: 13px; }
+      /* the bet ± are .step-btn.img-btn, pinned to 46px by a TWO-class rule that
+         outranks the one above — at 46px the −/value/+ cluster is wider than the
+         column and the + was clipped off the right edge. Keep them pinned (the
+         octagon art balloons unpinned), just to a size that fits the column. */
+      .step-btn.img-btn {
+        width: clamp(22px, 6vh, 30px); height: clamp(22px, 6vh, 30px);
+        min-width: clamp(22px, 6vh, 30px); min-height: clamp(22px, 6vh, 30px);
+      }
+      #bet-value { min-width: 0; font-size: clamp(10px, 2.4vh, 13px); }
+      #footer {
+        position: absolute; left: 0; bottom: 0; width: var(--pcol);
+        flex-direction: column; gap: 2px; padding: 3px;
+      }
+      .money-block { min-width: 0; width: 100%; padding: 1px 4px; }
+      #msg-line { position: absolute; left: calc(var(--pcol) + 2px); right: calc(var(--pcol) + 10px); bottom: 1px; }
+      /* Game Info must be READABLE at Popout-S (Stake round 2: "only one line
+         can be read at a time"). Reclaim every vertical px: near-full-height
+         modal, slim head, compact tab strip → ~9 lines of 13px body text at
+         400×225. Selectors match the 640px mobile block's specificity; this
+         block is LAST so source order settles the tie. */
+      .modal { max-height: calc(100vh - 8px); width: min(480px, 100vw - 12px); }
+      .modal-head { padding: 3px 10px; font-size: 13px; }
+      .x-btn { min-width: 26px; min-height: 26px; font-size: 12px; }
+      .info-tabs { gap: 3px; padding: 4px 8px 0; }
+      #m-info .info-tab { font-size: 11px; padding: 2px 7px; }
+      #m-info .modal-body { padding: 6px 12px 10px; }
+      #m-info .info-page, #m-info .info-page p { font-size: 13px; line-height: 1.45; }
+      #m-info .info-page h3 { font-size: 13px; margin: 6px 0 2px; }
+      #m-info .info-sec { font-size: 15px; margin: 12px 0 2px; padding-bottom: 5px; }
+      #m-info .info-page table { font-size: 12px; }
+      #m-info .ctl-ico { width: 24px; height: 24px; }
+      #m-info .pay-sym { width: 22px; height: 22px; }
+      .modal-foot { padding: 6px 10px; }
+      .modal-foot .wood-btn { padding: 6px; font-size: 13px; }
+      /* Final Win / trigger cards must stay INSIDE the frame (Stake round 3: the
+         DIG COMPLETE plaque + top-find art poked above it at 400×225). Sizes ride
+         vh so Popout-L isn't a blown-up Popout-S; the plaque margins follow
+         --plaque-w automatically. Worst stack at 225h ≈ 205px: fits. */
+      #fc-inner { --plaque-w: min(230px, 36vh); gap: 3px; padding: 2px 4px; }
+      #fc-inner.has-plaque #fc-art img { width: calc(var(--plaque-w) * 0.31); }
+      #fc-art img { width: clamp(26px, 12vh, 54px); }
+      #fc-title { font-size: clamp(15px, 9vh, 26px); -webkit-text-stroke-width: 2px; }
+      #fc-sub { font-size: 11px; }
+      #fc-amount { font-size: clamp(14px, 8vh, 24px); -webkit-text-stroke-width: 2px; }
+      #fc-stats { font-size: 11px; }
+      #fc-btn { padding: 5px 16px; font-size: 13px; }
+      /* BIG WIN overlays: the square plaque / newspaper art are viewport-WIDTH
+         sized and centred, so in short landscape they poke past the top and
+         bottom of the frame (same defect class as the DIG COMPLETE card).
+         Bound them by HEIGHT; shrink the tier/amount text to match. */
+      #bigwin-plaque { width: min(380px, 86vw, 92vh); }
+      #bigwin-news { width: min(300px, 56vh); margin-bottom: 6px; }
+      #bigwin-tier { font-size: clamp(18px, 10vh, 44px); -webkit-text-stroke-width: 2px; }
+      /* still sized off the plaque (cqw), just capped lower and with a thinner
+         stroke — a vh-based size here would ignore the shrunken plaque */
+      #bigwin-amount { font-size: clamp(13px, 8cqw, 30px); -webkit-text-stroke-width: 2px; }
+      #bigwin-tap { margin-top: 6px; font-size: 11px; }
+    }
+
+    /* ── POPOUT-S (≤300px tall) — round-4 user layout ───────────────────────
+       Ron stands to the RIGHT of the board (the tiny relayout branch already
+       does this whenever the middle band has ≥110px slack — freeing the right
+       column below creates that slack), the buttons shrink into a row UNDER
+       the board, and the hamburger hangs off to the right edge. The board
+       gives up a 50px bottom band to fit them. relayout() centres the row on
+       the board and pins the hamburger via --popout-s — CSS owns the
+       breakpoint, the JS only reads the flag (round-1 rule). Every viewport
+       ≤300px tall is inside the popout media query above, and this block is
+       AFTER it, so these rules win the specificity ties on source order. */
+    @media (max-height: 300px) {
+      :root { --popout-s: 1; }
+      /* same story as the block above: the board is full-stage and placed by
+         relayout(), and #controls keeps the kit's own bottom band. */
+      #board-slot { position: absolute; inset: 2px; }
+      #spin-btn { width: 32px; height: 32px; border-width: 2px; }
+      #menu-btn {
+        position: absolute; right: 0; width: 26px; height: 26px;
+        padding: 0 6px; gap: 3px; border-radius: 9px;
+      }
+      .hamburger span { height: 3px; }
+      #msg-line { left: calc(var(--pcol) + 2px); right: 2px; bottom: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="bg"></div>
+  <div id="board-backdrop" aria-hidden="true"></div>
+  <div id="game-container"></div>
+
+  <div id="hud">
+    <div id="topbar">
+      <div id="brand">
+        <div id="dock-face" role="img" aria-label="Sushi Slice"></div>
+        <img id="brand-logo" src="/assets/ui/logo.webp" alt="Sushi Slice" />
+      </div>
+      <div id="depth-pills" aria-label="Dig depth">
+        <span class="pill lit" data-d="0">Top Cut</span>
+        <span class="pill" data-d="1">Belly</span>
+        <span class="pill" data-d="2">Toro</span>
+      </div>
+      <!-- the n/8 pips hang under the meter (user), so they live in its column -->
+      <div id="meter-col">
+        <div id="meter-box" aria-label="Signal meter">
+          <div id="meter-label">Heat</div>
+          <div id="meter-value">x1</div>
+          <div id="meter-needle" aria-hidden="true"></div>
+        </div>
+        <div id="pips-row" aria-hidden="true"></div>
+      </div>
+    </div>
+    <div id="board-slot"></div>
+    <div id="equation-line" aria-live="polite"></div>
+    <div id="msg-line" aria-live="polite"></div>
+    <!-- Everything but Spin lives under the hamburger menu (user request) -->
+    <!-- ==== hacksaw-ui-kit HUD (src/hud/hud.html) ==========================
+         PORTABLE CHROME — element ids, class names and DOM order are
+         load-bearing: hud.css selects on them. Do not edit to restyle;
+         change src/hud/theme-sushi-slice.css instead.
+         The old bespoke #controls block lived here and was removed with it.
+         #footer below is KEPT, stripped to the jurisdiction strip only
+         (session timer / RTP / net) — UKGC requires those on screen and the
+         kit's bar has no slot for them. Both default to display:none. -->
+<svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+  <symbol id="ic-hamburger" viewBox="0 0 24 24">
+    <rect x="3.4" y="5.0" width="17.2" height="3.0" rx="1.5" fill="currentColor"/>
+    <rect x="3.4" y="10.5" width="17.2" height="3.0" rx="1.5" fill="currentColor"/>
+    <rect x="3.4" y="16.0" width="17.2" height="3.0" rx="1.5" fill="currentColor"/>
+  </symbol>
+  <symbol id="ic-close" viewBox="0 0 24 24">
+    <line x1="6.5" y1="6.5" x2="17.5" y2="17.5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="2.4"/>
+    <line x1="17.5" y1="6.5" x2="6.5" y2="17.5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="2.4"/>
+  </symbol>
+  <!-- SPIN — stroke 1.9, not the traced 2.2. At 106% of the disc a 2.2 arrow reads
+       ~9.7% of the button against Le Santa's ~7%. Measured, then trimmed. -->
+  <symbol id="ic-spin" viewBox="0 0 24 24">
+    <path d="M18.96 14.46 a7.38 7.38 0 1 1 -1.74 -7.68 L21.0 10.36" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"/>
+    <polyline points="21.0,5.44 21.0,10.36 16.1,10.36" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"/>
+  </symbol>
+  <symbol id="ic-autoplay" viewBox="0 0 24 24">
+    <path d="M4.9 13.9 A7.4 7.4 0 0 1 16.9 5.9" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+    <polyline points="17.5,2.7 17.5,6.3 13.9,6.3" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+    <path d="M19.1 10.1 A7.4 7.4 0 0 1 7.1 18.1" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+    <polyline points="6.5,21.3 6.5,17.7 10.1,17.7" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+    <path d="M10.2 9.1 L15.3 12 L10.2 14.9 Z" fill="currentColor"/>
+  </symbol>
+  <symbol id="ic-play" viewBox="0 0 24 24">
+    <path d="M8 5.5 L18 12 L8 18.5 Z" fill="currentColor"/>
+  </symbol>
+  <!-- The bar uses `ic-chev-*`; `ic-chevron-*` are kept as identical aliases so the
+       kit's older panel markup (the autoplay ADVANCED caret) still resolves. -->
+  <symbol id="ic-chev-up" viewBox="0 0 24 24">
+    <polyline points="5.5,14.6 12,8.4 18.5,14.6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3"/>
+  </symbol>
+  <symbol id="ic-chev-down" viewBox="0 0 24 24">
+    <polyline points="5.5,9.4 12,15.6 18.5,9.4" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3"/>
+  </symbol>
+  <symbol id="ic-chevron-up" viewBox="0 0 24 24">
+    <polyline points="5.5,14.6 12,8.4 18.5,14.6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3"/>
+  </symbol>
+  <symbol id="ic-chevron-down" viewBox="0 0 24 24">
+    <polyline points="5.5,9.4 12,15.6 18.5,9.4" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3"/>
+  </symbol>
+  <!-- plus / minus at stroke 2.6: they are the PORTRAIT steppers now, drawn at 80%
+       of a ~11.5vw button, and the traced 2.4 read thin at that size. -->
+  <symbol id="ic-plus" viewBox="0 0 24 24">
+    <line x1="12" y1="5.4" x2="12" y2="18.6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="2.6"/>
+    <line x1="5.4" y1="12" x2="18.6" y2="12" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="2.6"/>
+  </symbol>
+  <symbol id="ic-minus" viewBox="0 0 24 24">
+    <line x1="5.4" y1="12" x2="18.6" y2="12" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="2.6"/>
+  </symbol>
+  <symbol id="ic-sound" viewBox="0 0 24 24">
+    <path d="M4 9.6 H7.1 L11.4 6.0 V18 L7.1 14.4 H4 Z" fill="currentColor"/>
+    <path d="M14.4 9.1 a3.9 3.9 0 0 1 0 5.8" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="1.7"/>
+    <path d="M16.8 6.7 a7.2 7.2 0 0 1 0 10.6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="1.7"/>
+  </symbol>
+  <symbol id="ic-sound-off" viewBox="0 0 24 24">
+    <path d="M4 9.6 H7.1 L11.4 6.0 V18 L7.1 14.4 H4 Z" fill="currentColor"/>
+    <line x1="15" y1="9.2" x2="20.4" y2="14.6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="1.9"/>
+    <line x1="20.4" y1="9.2" x2="15" y2="14.6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="1.9"/>
+  </symbol>
+  <symbol id="ic-music" viewBox="0 0 24 24">
+    <path d="M9.5 16.4 V6.0 L18 4.1 V13.6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+    <ellipse cx="7.4" cy="16.6" rx="2.4" ry="2.0" fill="currentColor"/>
+    <ellipse cx="15.9" cy="13.8" rx="2.4" ry="2.0" fill="currentColor"/>
+  </symbol>
+  <symbol id="ic-music-off" viewBox="0 0 24 24">
+    <path d="M9.5 16.4 V6.0 L18 4.1 V9.0" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+    <ellipse cx="7.4" cy="16.6" rx="2.4" ry="2.0" fill="currentColor"/>
+    <line x1="3.6" y1="3.6" x2="20.4" y2="20.4" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="1.9"/>
+  </symbol>
+  <symbol id="ic-turbo" viewBox="0 0 24 24">
+    <path d="M13.2 2.6 L5.2 12.9 H10.2 L9.3 21.4 L18.6 9.9 H13.1 Z" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/>
+  </symbol>
+  <symbol id="ic-turbo-off" viewBox="0 0 24 24">
+    <path d="M13.2 2.6 L5.2 12.9 H10.2 L9.3 21.4 L18.6 9.9 H13.1 Z" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/>
+    <line x1="3.4" y1="3.4" x2="20.6" y2="20.6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="1.9"/>
+  </symbol>
+  <symbol id="ic-super-turbo" viewBox="0 0 24 24">
+    <path d="M11.6 2.6 L4.6 11.7 H8.7 L7.9 18.6 L14.4 9.6 H10.2 Z" stroke="currentColor" fill="none" stroke-linejoin="round" stroke-width="1.6"/>
+    <path d="M18.4 6.0 L14.1 11.6 H16.6 L16.1 16.0 L20.0 10.4 H17.4 Z" stroke="currentColor" fill="none" stroke-linejoin="round" stroke-width="1.5"/>
+  </symbol>
+  <symbol id="ic-super-turbo-off" viewBox="0 0 24 24">
+    <path d="M11.6 2.6 L4.6 11.7 H8.7 L7.9 18.6 L14.4 9.6 H10.2 Z" stroke="currentColor" fill="none" stroke-linejoin="round" stroke-width="1.6"/>
+    <path d="M18.4 6.0 L14.1 11.6 H16.6 L16.1 16.0 L20.0 10.4 H17.4 Z" stroke="currentColor" fill="none" stroke-linejoin="round" stroke-width="1.5"/>
+    <line x1="3.2" y1="3.2" x2="20.8" y2="20.8" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="1.9"/>
+  </symbol>
+  <symbol id="ic-history" viewBox="0 0 24 24">
+    <path d="M5.0 9.4 A7.3 7.3 0 1 1 4.4 12.6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+    <polyline points="9.3,9.0 4.7,9.3 5.1,4.7" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+  </symbol>
+  <symbol id="ic-info" viewBox="0 0 24 24">
+    <line x1="12" y1="10.8" x2="12" y2="16.8" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="2.0"/>
+    <circle cx="12" cy="7.4" r="1.15" fill="currentColor"/>
+  </symbol>
+  <symbol id="ic-info-ring" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="8.4" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/>
+    <line x1="12" y1="11" x2="12" y2="16.4" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"/>
+    <circle cx="12" cy="7.6" r="1.05" fill="currentColor"/>
+  </symbol>
+  <symbol id="ic-home" viewBox="0 0 24 24">
+    <path d="M3.8 11.4 L12 4.6 L20.2 11.4" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+    <path d="M6.0 10.0 V19.2 H18 V10.0" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+    <path d="M9.8 19.2 V14.2 H14.2 V19.2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+  </symbol>
+  <!-- GET BONUS coin — the one element the kit allows a game to make its own.
+       Flat disc, near-black rim, diagonal wordmark; all three fills and the face
+       come from theme tokens, so a re-skin is three declarations.
+       CSS custom properties are used via `style=`, NOT via presentation
+       attributes: `fill="var(--x)"` is not a legal attribute value and silently
+       paints black. A <use> clones these inline styles and resolves the var()
+       against the <use> element's inherited properties, so the theme still wins. -->
+  <symbol id="ic-coin" viewBox="0 0 100 100">
+    <circle cx="50" cy="50" r="47" style="fill:var(--gold-coin-rim)"/>
+    <circle cx="50" cy="50" r="44" style="fill:var(--gold-coin)"/>
+    <!-- The kit sized this for Anton (condensed). This game's display face is
+         Bungee, which is much wider, so BONUS overflowed the coin. textLength
+         pins the wordmark to a fixed chord and lets the renderer squeeze the
+         glyphs to match — so it now fits whatever --font-display is set to,
+         rather than being re-tuned by hand per face. -->
+    <text x="50" y="56" text-anchor="middle" transform="rotate(-28 50 50)"
+          font-size="20" letter-spacing="0.5"
+          textLength="64" lengthAdjust="spacingAndGlyphs"
+          style="fill:var(--gold-coin-ink); font-family:var(--font-display)">BONUS</text>
+  </symbol>
+</svg>
+<section id="controls">
+  <div id="bar">
+    <button id="btn-buy" class="coinbtn" type="button" aria-label="Get Bonus">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#ic-coin"/></svg>
+      <!-- shown only while Fresh Catch is the running mode -->
+      <span class="coin-badge">Active</span>
+    </button>
+
+    <button id="btn-menu" class="barbtn hambtn" type="button" aria-label="Menu" aria-expanded="false">
+      <svg class="ic ic-bars" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-hamburger"/></svg>
+      <svg class="ic ic-close" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-close"/></svg>
+    </button>
+
+    <!-- Readout 1 of 2 PERMANENT. No separate currency label: your money
+         formatter already emits the symbol or the suffixed coin code, and a
+         second label renders "1,000.00 SC SC" in social mode — the
+         double-printed-currency review ding, verbatim. -->
+    <div class="ro" id="ro-balance">
+      <span class="ro-k">Balance</span>
+      <span class="ro-v num" id="val-balance">0.00</span>
+    </div>
+
+    <!-- The THIRD readout slot, shared and mutually exclusive: WIN whenever the
+         meter is above zero, else TOTAL PLAY whenever an ante/double-chance mode
+         has made a round cost more than the play amount. Both hidden at rest, so
+         the idle bar reads as the two columns the reference screenshots show. Its
+         height comes from the PERMANENT readouts, so flipping it can never change
+         the band your layout solver measured — a HUD that resizes itself mid-round
+         is how a board ends up behind a button. -->
+    <div class="ro win" id="ro-win" hidden>
+      <span class="ro-k">Win</span>
+      <span class="ro-v num" id="val-win">0.00</span>
+    </div>
+    <div class="ro" id="ro-total" hidden>
+      <span class="ro-k">Total Play</span>
+      <span class="ro-v num" id="val-bet">0.00</span>
+    </div>
+
+    <div class="bar-spacer"></div>
+
+    <!-- PLAY AMOUNT. Landscape: a boxed chip with a chevron stepper on its right
+         edge. Portrait: `display:contents` dissolves the chip so its parts BECOME
+         grid items of #bar — the value drops to the readout row and these same two
+         buttons become the big −/+ flanking the SPIN. Same IDs, same handlers,
+         one markup. -->
+    <div class="playamt" id="playamt">
+      <div class="amtbox">
+        <span class="ro-k">Play Amount</span>
+        <span class="ro-v num" id="val-stake">0.00</span>
+      </div>
+      <div class="stepper">
+        <button id="btn-bet-up" class="barbtn" type="button" aria-label="Raise play amount">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-chev-up"/></svg>
+          <svg class="ic ic-big" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-plus"/></svg>
+        </button>
+        <button id="btn-bet-down" class="barbtn" type="button" aria-label="Lower play amount">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-chev-down"/></svg>
+          <svg class="ic ic-big" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-minus"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <button id="btn-spin" class="barbtn spin" type="button" aria-label="Play">
+      <svg class="ic ic-spin" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-spin"/></svg>
+    </button>
+
+    <!-- TURBO on the bar (owner call). Same node that used to sit in the menu,
+         so its click handler and the disabledTurbo jurisdiction flag are
+         unchanged. OFF is the SLASHED bolt, never a dimmed one — same
+         convention as the kit's popover rows. -->
+    <button id="turbo-btn" class="barbtn turbobtn" type="button" aria-label="Turbo mode" aria-pressed="false">
+      <svg class="ic ic-on" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-turbo"/></svg>
+      <svg class="ic ic-off" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-turbo-off"/></svg>
+    </button>
+
+    <button id="btn-auto" class="barbtn autobtn" type="button" aria-label="Auto Play">
+      <svg class="ic ic-auto" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-autoplay"/></svg>
+      <svg class="ic ic-close" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-close"/></svg>
+    </button>
+
+    <!-- The bottom-left menu popover. Anchored to the bar's left edge, which is
+         where the hamburger is in BOTH layouts, and it rises out of it. NO
+         full-screen scrim: the board stays bright beside it.
+         Rows below are the four Paint Possession shipped; the kit's full set is
+         Sound · Music · Super Turbo™ · Turbo · History · Info · Home. Add a row
+         only when the feature behind it exists — a menu entry for a control the
+         game does not have is worse than no entry.
+         Toggle state is the SLASH on the glyph (`.off`), never a dimmed label. -->
+    <nav id="menu-pop" hidden aria-label="Game menu">
+      <button id="btn-sound" class="pop-row" type="button" aria-pressed="true">
+        <span class="circ">
+          <svg class="ic ic-on" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-sound"/></svg>
+          <svg class="ic ic-off" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-sound-off"/></svg>
+        </span>
+        Sound
+      </button>
+      <button id="btn-turbo" class="pop-row off" type="button" aria-pressed="false">
+        <span class="circ">
+          <svg class="ic ic-on" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-turbo"/></svg>
+          <svg class="ic ic-off" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-turbo-off"/></svg>
+        </span>
+        Turbo
+      </button>
+      <!-- No slashed twin exists for an ante bet, so its ON state is the gold ring
+           (`.lit`) instead of an un-slashed glyph. A deliberate divergence — see
+           UI-BIBLE §0. -->
+      <button id="btn-ante" class="pop-row" type="button" aria-pressed="false">
+        <span class="circ">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-plus"/></svg>
+        </span>
+        Double Chance · +25%
+      </button>
+      <button id="btn-info" class="pop-row" type="button">
+        <span class="circ">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-info"/></svg>
+        </span>
+        Game Info
+      </button>
+    </nav>
+  </div>
+</section>
+
+    <!-- JURISDICTION STRIP ONLY. Balance and Win moved into the kit bar
+         (#val-balance / #val-win). What is left is what UKGC requires on
+         screen and the kit has no slot for: elapsed session time, RTP, and
+         net position. All three default to display:none and are switched on
+         from /wallet/authenticate, so this costs nothing everywhere else.
+         #balance-label is retained hidden: main.ts reads it on boot. -->
+    <div id="footer">
+      <div class="money-label" id="balance-label" hidden>Balance</div>
+      <div id="footer-mid">
+        <div id="session-meta" aria-hidden="true">
+          <div id="session-timer" style="display:none">00:00:00</div>
+          <div id="rtp-inline" style="display:none">RTP 96.65%</div>
+        </div>
+      </div>
+      <div class="money-block" id="net-block" style="display:none">
+        <div class="money-label">Net</div>
+        <div class="money-value" id="net-value">+0.00</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="sweep-counter"></div>
+  <div id="replay-badge">REPLAY</div>
+
+  <div id="feature-card">
+    <div id="fc-inner">
+      <img id="fc-plaque" src="/assets/ui/plaque.webp" alt="" />
+      <div id="fc-art" aria-hidden="true"></div>
+      <div id="fc-title"></div>
+      <div id="fc-sub"></div>
+      <button id="fc-close" type="button" aria-label="Close">&#10005;</button>
+      <div id="fc-amount"></div>
+      <!-- The bonus BRIEFING. A trigger card that only names the feature leaves
+           the player to work out what is about to happen from the board; these
+           are the two or three rules that actually change. -->
+      <ul id="fc-bullets"></ul>
+      <div id="fc-stats"></div>
+      <button class="wood-btn on" id="fc-btn">Continue</button>
+    </div>
+  </div>
+
+  <div id="bigwin">
+    <img id="bigwin-plaque" src="/assets/ui/plaque.webp" alt="" />
+    <img id="bigwin-news" src="assets/ui/newspaper.webp" alt="" />
+    <!-- The amount lives INSIDE the hero, because the plaque art is a frame with
+         an empty band under the wordmark that is plainly where the number goes.
+         As a sibling it flowed BELOW the whole plaque instead. -->
+    <div id="bigwin-hero">
+      <canvas id="bigwin-spine" aria-hidden="true"></canvas>
+      <img id="bigwin-plaque-art" alt="" /><img id="bigwin-letters" alt="" />
+      <div id="bigwin-amount"></div>
+    </div>
+    <div id="bigwin-tier"></div>
+    <div id="bigwin-tap"></div>
+  </div>
+
+  <div id="scrim">
+    <!-- generic confirm -->
+    <div class="modal" id="m-confirm">
+      <div class="modal-head"><span id="confirm-title">Confirm</span></div>
+      <div class="modal-body" id="confirm-body"></div>
+      <div class="modal-foot">
+        <button class="wood-btn" id="confirm-cancel">Cancel</button>
+        <button class="wood-btn on" id="confirm-ok">Confirm</button>
+      </div>
+    </div>
+
+    <!-- menu -->
+    <div class="modal" id="m-menu">
+      <div class="modal-head"><span>Menu</span><button class="wood-btn x-btn" data-close aria-label="Close menu">✕</button></div>
+      <div class="modal-body">
+        <div class="toggle-row"><span>Sound</span>
+          <label class="switch"><input type="checkbox" id="sound-toggle" /><span class="track"></span><span class="knob"></span></label>
+        </div>
+        <!-- HIDDEN (owner call): Autoplay, Turbo, Rush, Fresh Catch and Get
+             Bonus all live on the bar or in the Get Bonus menu now. The rows
+             stay in the DOM because the controller wires them by id and the
+             jurisdiction path writes .style/.disabled on them at boot.
+             TURBO's button was MOVED onto the bar (see #bar) rather than
+             duplicated, so its handler and the disabledTurbo flag still work. -->
+        <div class="toggle-row" id="row-auto" hidden><span>Autoplay</span>
+          <button class="wood-btn" id="auto-btn" aria-label="Autoplay">▶▶</button>
+        </div>
+        <div class="toggle-row" id="row-rally" hidden><span>Rush <small style="opacity:.8">+25% · double Golden Bentos</small></span>
+          <label class="switch"><input type="checkbox" id="rally-toggle" /><span class="track"></span><span class="knob"></span></label>
+        </div>
+        <!-- Fresh Catch is a MODE, so it gets a switch in the same place as the
+             other mode. Without this the only way to turn it off was to reopen
+             the bonus menu and find the card, which is not where anyone looks
+             for an off switch. -->
+        <div class="toggle-row" id="row-fresh" hidden><span>Fresh Catch <small style="opacity:.8">5× · guaranteed win, Heat doubled</small></span>
+          <label class="switch"><input type="checkbox" id="fresh-toggle" /><span class="track"></span><span class="knob"></span></label>
+        </div>
+        <!-- BLADE SELECT IS HIDDEN (owner call). The row stays in the DOM, not
+             deleted: the controller wires and enables/disables #coil-btn by id on
+             every state change, and the game keeps playing base_standard — the
+             mode it already defaults to. Deleting it would mean unpicking that
+             wiring for a feature that may come back. -->
+        <div class="toggle-row" id="row-coil" hidden><span>Blade Select</span>
+          <button class="wood-btn" id="coil-btn" style="padding:6px 14px; font-size:13px;">Standard 240mm</button>
+        </div>
+        <div class="toggle-row" id="row-buy" hidden><span>Get Bonus</span>
+          <button class="wood-btn" id="open-buy" style="padding:6px 14px; font-size:13px;">Open</button>
+        </div>
+        <div class="toggle-row"><span>Game Info &amp; Rules</span>
+          <button class="wood-btn" id="open-info" style="padding:6px 14px; font-size:13px;">Open</button>
+        </div>
+        <!-- kept in the DOM (hidden) so the controller's wiring-by-id stays intact;
+             Sound is driven by the visible toggle above -->
+        <button id="sound-btn" aria-hidden="true" tabindex="-1" style="display:none"><img src="/assets/ui/btn_mute.webp" alt="" /></button>
+      </div>
+    </div>
+
+    <!-- coil select -->
+    <div class="modal" id="m-coil">
+      <div class="modal-head"><span>Blade Select</span><button class="wood-btn x-btn" data-close aria-label="Close coil select">✕</button></div>
+      <div class="modal-body">
+        <div class="buy-card" id="coil-std">
+          <img src="/assets/ui/coil_std.webp" alt="" width="54" height="54" />
+          <div><div class="bc-title">Standard Blade — 240mm</div><div class="bc-desc">Steady. Shallow finds.</div></div>
+        </div>
+        <div class="buy-card" id="coil-xl">
+          <img src="/assets/ui/coil_xl.webp" alt="" width="54" height="54" />
+          <div><div class="bc-title">XL Yanagiba — 300mm</div><div class="bc-desc">Rarer. Deeper. Richer.</div></div>
+        </div>
+        <p class="legal">Both return 96.65%. XL weights wins deeper. Rush is Standard blade only.</p>
+      </div>
+    </div>
+
+    <!-- buy menu -->
+    <div class="modal bonus" id="m-buy">
+      <div class="modal-head"><span>Get Bonus</span><button class="wood-btn x-btn" data-close aria-label="Close buy menu">✕</button></div>
+      <!-- Play amount reads ABOVE the cards, as one line. PP shows it read-only
+           (its bar is still reachable); this game's bar is behind the dialog, so
+           the ± stay — as two quiet ghost steppers flanking the value, not as a
+           boxed widget competing with the cards. -->
+      <div class="bonus-amount">
+        <span class="ba-k">Play Amount</span>
+        <span class="ba-v" id="buy-bet-value">1.00</span>
+        <div class="ba-steps">
+          <button class="wood-btn step-btn" id="buy-bet-down" aria-label="Decrease play amount">−</button>
+          <button class="wood-btn step-btn" id="buy-bet-up" aria-label="Increase play amount">+</button>
+        </div>
+      </div>
+      <!-- THE CARDS, SIDE BY SIDE. Each one carries its own action button, so
+           there is no Cancel/Accept footer and no "select then confirm" step:
+           the card IS the control. A paid action still passes through
+           askConfirm() — one click must never start a paid mode. -->
+      <div class="bonus-grid">
+        <!-- RUSH is a published mode (base_rally, 1.25x) that until now was only
+             reachable as a switch buried in the menu. As a card it is the fourth
+             entry and it is priced off the SAME MODES table as the others, so the
+             number here can never drift from what a play actually costs. -->
+        <div class="bonus-card" data-buy="base_rally">
+          <div class="bc-name">Rush</div>
+          <div class="bc-blurb">Every play costs 25% more and every counter deals double Golden Bentos — so the bonus triggers far more often.</div>
+          <div class="bc-art"><img src="/assets/symbols/SC.webp" alt="" loading="lazy" /></div>
+          <div class="bc-vol">Mode · stays on until you turn it off</div>
+          <div class="bc-price" data-cost="1.25"></div>
+          <button class="bc-go activate" data-go="base_rally" type="button">Activate</button>
+        </div>
+        <div class="bonus-card" data-buy="feature_deepscan">
+          <div class="bc-name">Fresh Catch</div>
+          <div class="bc-blurb">One cut, played for you. A win is guaranteed and the Heat Meter doubles on it.</div>
+          <div class="bc-art"><img src="/assets/ui/card_deepscan.webp" alt="" loading="lazy" /></div>
+          <div class="bc-vol">Max win 500×</div>
+          <div class="bc-price" data-cost="5"></div>
+          <button class="bc-go activate" data-go="feature_deepscan" type="button">Activate</button>
+        </div>
+        <div class="bonus-card" data-buy="feature_bigdig">
+          <div class="bc-name">The Big Slice</div>
+          <div class="bc-blurb">10 cuts on fresh counters. Heat and depth carry through all ten. Retriggers to 22.</div>
+          <div class="bc-art"><img src="/assets/ui/card_bigdig.webp" alt="" loading="lazy" /></div>
+          <div class="bc-vol">Max win 15,000×</div>
+          <div class="bc-price" data-cost="80"></div>
+          <button class="bc-go" data-go="feature_bigdig" type="button">Play</button>
+        </div>
+        <div class="bonus-card" data-buy="feature_kaiten">
+          <div class="bc-name">Kaiten Lock</div>
+          <div class="bc-blurb">6 plates lock the belt. Every new plate resets 3 respins, and a cleaver multiplies everything locked. Fill all 36 for the Grand.</div>
+          <div class="bc-art"><img src="/assets/ui/card_kaiten.webp" alt="" loading="lazy" /></div>
+          <div class="bc-vol">Max win 15,000×</div>
+          <div class="bc-price" data-cost="100"></div>
+          <button class="bc-go" data-go="feature_kaiten" type="button">Play</button>
+        </div>
+        <div class="bonus-card" data-buy="feature_nightdig">
+          <div class="bc-name">Midnight Service</div>
+          <div class="bc-blurb">10 cuts, starting one layer down. Every Heat tag counts double and no Bad Fugu for 3 cuts.</div>
+          <div class="bc-art"><img src="/assets/ui/card_nightdig.webp" alt="" loading="lazy" /></div>
+          <div class="bc-vol">Max win 15,000×</div>
+          <div class="bc-price" data-cost="400"></div>
+          <button class="bc-go" data-go="feature_nightdig" type="button">Play</button>
+        </div>
+      </div>
+      <p class="legal">Each bonus is a fixed price at the play amount above.</p>
+    </div>
+
+    <!-- autoplay setup -->
+    <div class="modal" id="m-auto">
+      <div class="modal-head"><span>Autoplay</span><button class="wood-btn x-btn" data-close aria-label="Close autoplay setup">✕</button></div>
+      <div class="modal-body">
+        <p>Choose the number of automatic spins:</p>
+        <div style="display:flex; gap:8px; margin:12px 0; flex-wrap:wrap;" id="auto-counts">
+          <button class="wood-btn" data-n="10" style="flex:1;">10</button>
+          <button class="wood-btn" data-n="25" style="flex:1;">25</button>
+          <button class="wood-btn" data-n="50" style="flex:1;">50</button>
+          <button class="wood-btn" data-n="100" style="flex:1;">100</button>
+        </div>
+        <p id="auto-cost" class="legal"></p>
+      </div>
+      <div class="modal-foot">
+        <button class="wood-btn" data-close>Cancel</button>
+        <button class="wood-btn on" id="auto-start" disabled>Start Autoplay</button>
+      </div>
+    </div>
+
+    <!-- resume -->
+    <div class="modal" id="m-resume">
+      <div class="modal-head"><span>Unfinished Round</span></div>
+      <div class="modal-body" id="resume-body">You have an unfinished round.</div>
+      <div class="modal-foot">
+        <button class="wood-btn" id="resume-watch">Watch</button>
+        <button class="wood-btn on" id="resume-skip">Skip to Result</button>
+      </div>
+    </div>
+
+    <!-- replay gate -->
+    <div class="modal" id="m-replay">
+      <div class="modal-head"><span>Replay</span></div>
+      <div class="modal-body" id="replay-body"></div>
+      <div class="modal-foot">
+        <button class="wood-btn on" id="replay-play">Play</button>
+      </div>
+    </div>
+
+    <!-- error -->
+    <div class="modal" id="m-error">
+      <div class="modal-head"><span>Connection</span></div>
+      <div class="modal-body" id="error-body">Connection hiccup. Your balance is safe — the round will resolve when you reconnect.</div>
+      <div class="modal-foot">
+        <button class="wood-btn on" id="error-retry">Retry</button>
+      </div>
+    </div>
+
+    <!-- info / rules -->
+    <div class="modal" id="m-info">
+      <div class="modal-head"><span>Game Info</span><button class="wood-btn x-btn" data-close aria-label="Close game info">✕</button></div>
+      <div class="info-tabs" id="info-tabs"></div>
+      <div class="modal-body" id="info-body"></div>
+    </div>
+  </div>
+
+  <!-- Studio stinger sits above the ordinary loader while boot continues behind
+       it. Its five-second run gives Pixi, fonts, Spine rigs and symbol textures a
+       useful warm-up window without replacing the real progress/error screen. -->
+  <div id="brand-loader" role="status" aria-label="Spin Slaughter">
+    <video id="brand-loader-video" src="/spin-slaughter-logo.mp4" autoplay muted playsinline preload="auto" aria-hidden="true"></video>
+  </div>
+
+  <div id="loader">
+    <!-- The loading plate does NOT carry the wordmark (that assumption was wrong,
+         and it left the first screen of the game never saying its own name).
+         Medium, centred, above the bar. -->
+    <img class="logo" id="loader-logo" src="/assets/ui/logo.webp" alt="Sushi Slice" />
+    <div id="loader-bar"><div id="loader-fill"></div></div>
+    <div id="loader-note"></div>
+    <button id="loader-start">Press anywhere to continue…</button>
+  </div>
+
+  <script src="/stake-engine-bridge.js"></script>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

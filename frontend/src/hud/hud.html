@@ -1,0 +1,279 @@
+<!-- ============================================================================
+     HACKSAW UI KIT · HUD BAR — DROPPABLE MARKUP
+     This is the chrome as shipped in Paint Possession (commit 651115a, Task #9),
+     with the game's palette factored out into tokens. Paste the two blocks below
+     into your game's document, load `../TOKENS.css` then `hud.css`, and pick a
+     theme (`theme-paint-possession.css` is the worked example).
+
+     PORTABLE CHROME — everything in this file. Element IDs, class names and DOM
+     order are load-bearing; `hud.css` selects on them and so does every host
+     that has ever wired this bar. Rename nothing casually.
+
+     THEME — none. Not one colour lives here. The GET BONUS coin's fills come
+     from the theme's `--gold-coin*` tokens; its wordmark face comes from
+     `--font-display`.
+
+     WHAT THE HOST MUST PROVIDE (four contracts, all cheap):
+       1. `body.landscape`  — set it yourself from `innerHeight < innerWidth`.
+          A CLASS, never a media query: your canvas layout and your DOM chrome
+          must never disagree about which orientation they are in.
+       2. `--frame-x` / `--frame-w` — the board's solved left edge and width, in
+          px, on :root. The landscape cluster centres itself on the BOARD, not on
+          the screen, and sizes itself to the board's frame.
+       3. `body.busy` — true while a round runs (spins the reload glyph).
+       4. `body.menu-open` — true while the popover is open (swaps ☰ → ✕).
+          `body.popout` is optional: set it in a mini-player and every control
+          shrinks by token alone, dropping nothing.
+     ============================================================================ -->
+
+<!-- ---------------------------------------------------------------------------
+     BLOCK 1 · ICON SPRITE — the kit's traced SVGs, inlined as <symbol>s and
+     recoloured through `currentColor`. Inline rather than fetched: zero extra
+     requests is a hard Stake constraint, and an icon FONT is banned by the kit's
+     own doctrine (UI-BIBLE §4). Kept out of the layout with position/size rather
+     than `hidden`, because a <use> into a `display:none` subtree is a known
+     browser trap. Put this FIRST in <body>.
+     --------------------------------------------------------------------------- -->
+<svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+  <symbol id="ic-hamburger" viewBox="0 0 24 24">
+    <rect x="3.4" y="5.0" width="17.2" height="3.0" rx="1.5" fill="currentColor"/>
+    <rect x="3.4" y="10.5" width="17.2" height="3.0" rx="1.5" fill="currentColor"/>
+    <rect x="3.4" y="16.0" width="17.2" height="3.0" rx="1.5" fill="currentColor"/>
+  </symbol>
+  <symbol id="ic-close" viewBox="0 0 24 24">
+    <line x1="6.5" y1="6.5" x2="17.5" y2="17.5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="2.4"/>
+    <line x1="17.5" y1="6.5" x2="6.5" y2="17.5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="2.4"/>
+  </symbol>
+  <!-- SPIN — stroke 1.9, not the traced 2.2. At 106% of the disc a 2.2 arrow reads
+       ~9.7% of the button against Le Santa's ~7%. Measured, then trimmed. -->
+  <symbol id="ic-spin" viewBox="0 0 24 24">
+    <path d="M18.96 14.46 a7.38 7.38 0 1 1 -1.74 -7.68 L21.0 10.36" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"/>
+    <polyline points="21.0,5.44 21.0,10.36 16.1,10.36" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"/>
+  </symbol>
+  <symbol id="ic-autoplay" viewBox="0 0 24 24">
+    <path d="M4.9 13.9 A7.4 7.4 0 0 1 16.9 5.9" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+    <polyline points="17.5,2.7 17.5,6.3 13.9,6.3" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+    <path d="M19.1 10.1 A7.4 7.4 0 0 1 7.1 18.1" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+    <polyline points="6.5,21.3 6.5,17.7 10.1,17.7" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+    <path d="M10.2 9.1 L15.3 12 L10.2 14.9 Z" fill="currentColor"/>
+  </symbol>
+  <symbol id="ic-play" viewBox="0 0 24 24">
+    <path d="M8 5.5 L18 12 L8 18.5 Z" fill="currentColor"/>
+  </symbol>
+  <!-- The bar uses `ic-chev-*`; `ic-chevron-*` are kept as identical aliases so the
+       kit's older panel markup (the autoplay ADVANCED caret) still resolves. -->
+  <symbol id="ic-chev-up" viewBox="0 0 24 24">
+    <polyline points="5.5,14.6 12,8.4 18.5,14.6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3"/>
+  </symbol>
+  <symbol id="ic-chev-down" viewBox="0 0 24 24">
+    <polyline points="5.5,9.4 12,15.6 18.5,9.4" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3"/>
+  </symbol>
+  <symbol id="ic-chevron-up" viewBox="0 0 24 24">
+    <polyline points="5.5,14.6 12,8.4 18.5,14.6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3"/>
+  </symbol>
+  <symbol id="ic-chevron-down" viewBox="0 0 24 24">
+    <polyline points="5.5,9.4 12,15.6 18.5,9.4" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3"/>
+  </symbol>
+  <!-- plus / minus at stroke 2.6: they are the PORTRAIT steppers now, drawn at 80%
+       of a ~11.5vw button, and the traced 2.4 read thin at that size. -->
+  <symbol id="ic-plus" viewBox="0 0 24 24">
+    <line x1="12" y1="5.4" x2="12" y2="18.6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="2.6"/>
+    <line x1="5.4" y1="12" x2="18.6" y2="12" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="2.6"/>
+  </symbol>
+  <symbol id="ic-minus" viewBox="0 0 24 24">
+    <line x1="5.4" y1="12" x2="18.6" y2="12" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="2.6"/>
+  </symbol>
+  <symbol id="ic-sound" viewBox="0 0 24 24">
+    <path d="M4 9.6 H7.1 L11.4 6.0 V18 L7.1 14.4 H4 Z" fill="currentColor"/>
+    <path d="M14.4 9.1 a3.9 3.9 0 0 1 0 5.8" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="1.7"/>
+    <path d="M16.8 6.7 a7.2 7.2 0 0 1 0 10.6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="1.7"/>
+  </symbol>
+  <symbol id="ic-sound-off" viewBox="0 0 24 24">
+    <path d="M4 9.6 H7.1 L11.4 6.0 V18 L7.1 14.4 H4 Z" fill="currentColor"/>
+    <line x1="15" y1="9.2" x2="20.4" y2="14.6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="1.9"/>
+    <line x1="20.4" y1="9.2" x2="15" y2="14.6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="1.9"/>
+  </symbol>
+  <symbol id="ic-music" viewBox="0 0 24 24">
+    <path d="M9.5 16.4 V6.0 L18 4.1 V13.6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+    <ellipse cx="7.4" cy="16.6" rx="2.4" ry="2.0" fill="currentColor"/>
+    <ellipse cx="15.9" cy="13.8" rx="2.4" ry="2.0" fill="currentColor"/>
+  </symbol>
+  <symbol id="ic-music-off" viewBox="0 0 24 24">
+    <path d="M9.5 16.4 V6.0 L18 4.1 V9.0" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+    <ellipse cx="7.4" cy="16.6" rx="2.4" ry="2.0" fill="currentColor"/>
+    <line x1="3.6" y1="3.6" x2="20.4" y2="20.4" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="1.9"/>
+  </symbol>
+  <symbol id="ic-turbo" viewBox="0 0 24 24">
+    <path d="M13.2 2.6 L5.2 12.9 H10.2 L9.3 21.4 L18.6 9.9 H13.1 Z" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/>
+  </symbol>
+  <symbol id="ic-turbo-off" viewBox="0 0 24 24">
+    <path d="M13.2 2.6 L5.2 12.9 H10.2 L9.3 21.4 L18.6 9.9 H13.1 Z" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/>
+    <line x1="3.4" y1="3.4" x2="20.6" y2="20.6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="1.9"/>
+  </symbol>
+  <symbol id="ic-super-turbo" viewBox="0 0 24 24">
+    <path d="M11.6 2.6 L4.6 11.7 H8.7 L7.9 18.6 L14.4 9.6 H10.2 Z" stroke="currentColor" fill="none" stroke-linejoin="round" stroke-width="1.6"/>
+    <path d="M18.4 6.0 L14.1 11.6 H16.6 L16.1 16.0 L20.0 10.4 H17.4 Z" stroke="currentColor" fill="none" stroke-linejoin="round" stroke-width="1.5"/>
+  </symbol>
+  <symbol id="ic-super-turbo-off" viewBox="0 0 24 24">
+    <path d="M11.6 2.6 L4.6 11.7 H8.7 L7.9 18.6 L14.4 9.6 H10.2 Z" stroke="currentColor" fill="none" stroke-linejoin="round" stroke-width="1.6"/>
+    <path d="M18.4 6.0 L14.1 11.6 H16.6 L16.1 16.0 L20.0 10.4 H17.4 Z" stroke="currentColor" fill="none" stroke-linejoin="round" stroke-width="1.5"/>
+    <line x1="3.2" y1="3.2" x2="20.8" y2="20.8" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="1.9"/>
+  </symbol>
+  <symbol id="ic-history" viewBox="0 0 24 24">
+    <path d="M5.0 9.4 A7.3 7.3 0 1 1 4.4 12.6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+    <polyline points="9.3,9.0 4.7,9.3 5.1,4.7" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+  </symbol>
+  <symbol id="ic-info" viewBox="0 0 24 24">
+    <line x1="12" y1="10.8" x2="12" y2="16.8" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="2.0"/>
+    <circle cx="12" cy="7.4" r="1.15" fill="currentColor"/>
+  </symbol>
+  <symbol id="ic-info-ring" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="8.4" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/>
+    <line x1="12" y1="11" x2="12" y2="16.4" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"/>
+    <circle cx="12" cy="7.6" r="1.05" fill="currentColor"/>
+  </symbol>
+  <symbol id="ic-home" viewBox="0 0 24 24">
+    <path d="M3.8 11.4 L12 4.6 L20.2 11.4" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+    <path d="M6.0 10.0 V19.2 H18 V10.0" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+    <path d="M9.8 19.2 V14.2 H14.2 V19.2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+  </symbol>
+  <!-- GET BONUS coin — the one element the kit allows a game to make its own.
+       Flat disc, near-black rim, diagonal wordmark; all three fills and the face
+       come from theme tokens, so a re-skin is three declarations.
+       CSS custom properties are used via `style=`, NOT via presentation
+       attributes: `fill="var(--x)"` is not a legal attribute value and silently
+       paints black. A <use> clones these inline styles and resolves the var()
+       against the <use> element's inherited properties, so the theme still wins. -->
+  <symbol id="ic-coin" viewBox="0 0 100 100">
+    <circle cx="50" cy="50" r="47" style="fill:var(--gold-coin-rim)"/>
+    <circle cx="50" cy="50" r="44" style="fill:var(--gold-coin)"/>
+    <text x="50" y="57" text-anchor="middle" transform="rotate(-28 50 50)"
+          font-size="27" letter-spacing="0.5"
+          style="fill:var(--gold-coin-ink); font-family:var(--font-display)">BONUS</text>
+  </symbol>
+</svg>
+
+<!-- ---------------------------------------------------------------------------
+     BLOCK 2 · THE PERSISTENT CONTROL BAR.
+
+     ONE DOM, TWO LAYOUTS. Source order IS the landscape order —
+       [coin] [☰] [BALANCE] [WIN | TOTAL PLAY] ·spacer· [PLAY AMOUNT +▲▼] [SPIN] [auto]
+     — and portrait re-places the same elements with explicit grid areas rather
+     than carrying a second markup. Two structures for one set of IDs is how a
+     control quietly stops being wired.
+
+     Every control your game has must be reachable from here. The ones with no
+     slot in the bar (Turbo, Sound, an ante bet, Game Info, History, Home) go in
+     the bottom-left popover, which is where Hacksaw puts them (UI-BIBLE §1.3) —
+     they do not get dropped and they do not get a second bar.
+     --------------------------------------------------------------------------- -->
+<section id="controls">
+  <div id="bar">
+    <button id="btn-buy" class="coinbtn" type="button" aria-label="Get Bonus">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#ic-coin"/></svg>
+    </button>
+
+    <button id="btn-menu" class="barbtn hambtn" type="button" aria-label="Menu" aria-expanded="false">
+      <svg class="ic ic-bars" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-hamburger"/></svg>
+      <svg class="ic ic-close" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-close"/></svg>
+    </button>
+
+    <!-- Readout 1 of 2 PERMANENT. No separate currency label: your money
+         formatter already emits the symbol or the suffixed coin code, and a
+         second label renders "1,000.00 SC SC" in social mode — the
+         double-printed-currency review ding, verbatim. -->
+    <div class="ro" id="ro-balance">
+      <span class="ro-k">Balance</span>
+      <span class="ro-v num" id="val-balance">0.00</span>
+    </div>
+
+    <!-- The THIRD readout slot, shared and mutually exclusive: WIN whenever the
+         meter is above zero, else TOTAL PLAY whenever an ante/double-chance mode
+         has made a round cost more than the play amount. Both hidden at rest, so
+         the idle bar reads as the two columns the reference screenshots show. Its
+         height comes from the PERMANENT readouts, so flipping it can never change
+         the band your layout solver measured — a HUD that resizes itself mid-round
+         is how a board ends up behind a button. -->
+    <div class="ro win" id="ro-win" hidden>
+      <span class="ro-k">Win</span>
+      <span class="ro-v num" id="val-win">0.00</span>
+    </div>
+    <div class="ro" id="ro-total" hidden>
+      <span class="ro-k">Total Play</span>
+      <span class="ro-v num" id="val-bet">0.00</span>
+    </div>
+
+    <div class="bar-spacer"></div>
+
+    <!-- PLAY AMOUNT. Landscape: a boxed chip with a chevron stepper on its right
+         edge. Portrait: `display:contents` dissolves the chip so its parts BECOME
+         grid items of #bar — the value drops to the readout row and these same two
+         buttons become the big −/+ flanking the SPIN. Same IDs, same handlers,
+         one markup. -->
+    <div class="playamt" id="playamt">
+      <div class="amtbox">
+        <span class="ro-k">Play Amount</span>
+        <span class="ro-v num" id="val-stake">0.00</span>
+      </div>
+      <div class="stepper">
+        <button id="btn-bet-up" class="barbtn" type="button" aria-label="Raise play amount">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-chev-up"/></svg>
+          <svg class="ic ic-big" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-plus"/></svg>
+        </button>
+        <button id="btn-bet-down" class="barbtn" type="button" aria-label="Lower play amount">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-chev-down"/></svg>
+          <svg class="ic ic-big" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-minus"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <button id="btn-spin" class="barbtn spin" type="button" aria-label="Play">
+      <svg class="ic ic-spin" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-spin"/></svg>
+    </button>
+
+    <button id="btn-auto" class="barbtn autobtn" type="button" aria-label="Auto Play">
+      <svg class="ic ic-auto" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-autoplay"/></svg>
+      <svg class="ic ic-close" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-close"/></svg>
+    </button>
+
+    <!-- The bottom-left menu popover. Anchored to the bar's left edge, which is
+         where the hamburger is in BOTH layouts, and it rises out of it. NO
+         full-screen scrim: the board stays bright beside it.
+         Rows below are the four Paint Possession shipped; the kit's full set is
+         Sound · Music · Super Turbo™ · Turbo · History · Info · Home. Add a row
+         only when the feature behind it exists — a menu entry for a control the
+         game does not have is worse than no entry.
+         Toggle state is the SLASH on the glyph (`.off`), never a dimmed label. -->
+    <nav id="menu-pop" hidden aria-label="Game menu">
+      <button id="btn-sound" class="pop-row" type="button" aria-pressed="true">
+        <span class="circ">
+          <svg class="ic ic-on" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-sound"/></svg>
+          <svg class="ic ic-off" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-sound-off"/></svg>
+        </span>
+        Sound
+      </button>
+      <button id="btn-turbo" class="pop-row off" type="button" aria-pressed="false">
+        <span class="circ">
+          <svg class="ic ic-on" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-turbo"/></svg>
+          <svg class="ic ic-off" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-turbo-off"/></svg>
+        </span>
+        Turbo
+      </button>
+      <!-- No slashed twin exists for an ante bet, so its ON state is the gold ring
+           (`.lit`) instead of an un-slashed glyph. A deliberate divergence — see
+           UI-BIBLE §0. -->
+      <button id="btn-ante" class="pop-row" type="button" aria-pressed="false">
+        <span class="circ">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-plus"/></svg>
+        </span>
+        Double Chance · +25%
+      </button>
+      <button id="btn-info" class="pop-row" type="button">
+        <span class="circ">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-info"/></svg>
+        </span>
+        Game Info
+      </button>
+    </nav>
+  </div>
+</section>

@@ -1,0 +1,17 @@
+SUSHI SLICE - LIVE SPINE SYMBOL MANIFEST
+Runtime: official Spine 4.2.101 / spine-pixi-v8
+
+H1  Ikura Gunkan   assets/spine/symbol_pilots_v2/ikura/
+H2  Tuna Nigiri    assets/spine/symbol_pilots_v2/tuna/
+H3  Octopus Arm    assets/spine/symbol_pilots_v2/octopus/
+H4  Twin Cleavers  assets/spine/symbol_pilots_v2/cleavers/
+H5  Tamago          assets/spine/symbol_pilots_v2/tamago/
+L1  Wasabi          assets/spine/symbol_pilots_v2/wasabi/
+L2  Soy Bottle      assets/spine/symbol_pilots_v2/soy/
+L3  Chopsticks      assets/spine/symbol_pilots_v2/chopsticks/
+L4  Fish Bones      assets/spine/symbol_pilots_v2/fishbones/
+SC  Golden Bento    assets/spine/symbol_pilots_v2/bento/
+PP  Bad Fugu        assets/spine/symbol_pilots_v2/fugu/
+
+Every directory contains <rig>.json, <rig>.atlas, and <rig>.png.
+The original assets/symbols/*.webp files remain runtime fallbacks.

@@ -1,0 +1,33 @@
+bento.png
+size: 1024,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+case
+  rotate: false
+  xy: 3, 3
+  size: 400, 268
+  orig: 400, 268
+  offset: 0, 0
+  index: -1
+food
+  rotate: false
+  xy: 3, 274
+  size: 398, 210
+  orig: 398, 210
+  offset: 0, 0
+  index: -1
+lid
+  rotate: false
+  xy: 406, 3
+  size: 398, 222
+  orig: 398, 222
+  offset: 0, 0
+  index: -1
+sparkles
+  rotate: false
+  xy: 404, 274
+  size: 476, 188
+  orig: 476, 188
+  offset: 0, 0
+  index: -1

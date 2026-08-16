@@ -1,0 +1,392 @@
+{
+  "skeleton": {
+    "hash": "84f099bfffc1cbc0",
+    "spine": "4.2.101",
+    "x": -256,
+    "y": -256,
+    "width": 512,
+    "height": 512,
+    "images": "./",
+    "audio": ""
+  },
+  "bones": [
+    {
+      "name": "root",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "body",
+      "x": 0,
+      "y": 0,
+      "parent": "root"
+    },
+    {
+      "name": "eye_l",
+      "x": -88.0,
+      "y": -36.0,
+      "parent": "body"
+    },
+    {
+      "name": "eye_r",
+      "x": 75.0,
+      "y": -32.0,
+      "parent": "body"
+    },
+    {
+      "name": "pupil_l",
+      "x": 23.0,
+      "y": -8.0,
+      "parent": "eye_l"
+    },
+    {
+      "name": "pupil_r",
+      "x": -18.0,
+      "y": -11.0,
+      "parent": "eye_r"
+    }
+  ],
+  "slots": [
+    {
+      "name": "body",
+      "bone": "body",
+      "attachment": "body"
+    },
+    {
+      "name": "eye_l",
+      "bone": "eye_l",
+      "attachment": "eye_l"
+    },
+    {
+      "name": "eye_r",
+      "bone": "eye_r",
+      "attachment": "eye_r"
+    },
+    {
+      "name": "pupil_l",
+      "bone": "pupil_l",
+      "attachment": "pupil_l"
+    },
+    {
+      "name": "pupil_r",
+      "bone": "pupil_r",
+      "attachment": "pupil_r"
+    }
+  ],
+  "skins": [
+    {
+      "name": "default",
+      "attachments": {
+        "body": {
+          "body": {
+            "x": -0.5,
+            "y": 0.0,
+            "width": 475,
+            "height": 476
+          }
+        },
+        "eye_l": {
+          "eye_l": {
+            "x": 0.0,
+            "y": -2.0,
+            "width": 118,
+            "height": 116
+          }
+        },
+        "eye_r": {
+          "eye_r": {
+            "x": 0.5,
+            "y": -1.5,
+            "width": 117,
+            "height": 125
+          }
+        },
+        "pupil_l": {
+          "pupil_l": {
+            "x": 0.0,
+            "y": -0.5,
+            "width": 44,
+            "height": 61
+          }
+        },
+        "pupil_r": {
+          "pupil_r": {
+            "x": 0.5,
+            "y": -0.5,
+            "width": 45,
+            "height": 59
+          }
+        }
+      }
+    }
+  ],
+  "animations": {
+    "alive": {
+      "bones": {
+        "body": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": -1.2
+            },
+            {
+              "time": 1.1,
+              "value": 1.2
+            },
+            {
+              "time": 2.2,
+              "value": -1.2
+            },
+            {
+              "time": 3.3,
+              "value": 1.2
+            },
+            {
+              "time": 4.4,
+              "value": -1.2
+            }
+          ],
+          "scale": [
+            {
+              "time": 0,
+              "x": 1,
+              "y": 1
+            },
+            {
+              "time": 1.1,
+              "x": 1.025,
+              "y": 0.985
+            },
+            {
+              "time": 2.2,
+              "x": 1,
+              "y": 1
+            },
+            {
+              "time": 3.3,
+              "x": 0.985,
+              "y": 1.025
+            },
+            {
+              "time": 4.4,
+              "x": 1,
+              "y": 1
+            }
+          ]
+        },
+        "eye_l": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 1,
+              "y": 1
+            },
+            {
+              "time": 1.72,
+              "x": 1,
+              "y": 1
+            },
+            {
+              "time": 1.8,
+              "x": 1,
+              "y": 0.08
+            },
+            {
+              "time": 1.89,
+              "x": 1,
+              "y": 1
+            },
+            {
+              "time": 3.38,
+              "x": 1,
+              "y": 1
+            },
+            {
+              "time": 3.46,
+              "x": 1,
+              "y": 0.08
+            },
+            {
+              "time": 3.55,
+              "x": 1,
+              "y": 1
+            },
+            {
+              "time": 4.4,
+              "x": 1,
+              "y": 1
+            }
+          ]
+        },
+        "eye_r": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 1,
+              "y": 1
+            },
+            {
+              "time": 1.72,
+              "x": 1,
+              "y": 1
+            },
+            {
+              "time": 1.8,
+              "x": 1,
+              "y": 0.08
+            },
+            {
+              "time": 1.89,
+              "x": 1,
+              "y": 1
+            },
+            {
+              "time": 3.38,
+              "x": 1,
+              "y": 1
+            },
+            {
+              "time": 3.46,
+              "x": 1,
+              "y": 0.08
+            },
+            {
+              "time": 3.55,
+              "x": 1,
+              "y": 1
+            },
+            {
+              "time": 4.4,
+              "x": 1,
+              "y": 1
+            }
+          ]
+        },
+        "pupil_l": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -3,
+              "y": 0
+            },
+            {
+              "time": 0.9,
+              "x": 5,
+              "y": 1
+            },
+            {
+              "time": 2.1,
+              "x": -4,
+              "y": -1
+            },
+            {
+              "time": 3.1,
+              "x": 4,
+              "y": 0
+            },
+            {
+              "time": 4.4,
+              "x": -3,
+              "y": 0
+            }
+          ]
+        },
+        "pupil_r": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -3,
+              "y": 0
+            },
+            {
+              "time": 0.9,
+              "x": 5,
+              "y": 1
+            },
+            {
+              "time": 2.1,
+              "x": -4,
+              "y": -1
+            },
+            {
+              "time": 3.1,
+              "x": 4,
+              "y": 0
+            },
+            {
+              "time": 4.4,
+              "x": -3,
+              "y": 0
+            }
+          ]
+        }
+      }
+    },
+    "pop": {
+      "bones": {
+        "body": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 0.7,
+              "y": 0.7
+            },
+            {
+              "time": 0.18,
+              "x": 1.16,
+              "y": 1.16
+            },
+            {
+              "time": 0.34,
+              "x": 0.96,
+              "y": 0.96
+            },
+            {
+              "time": 0.5,
+              "x": 1,
+              "y": 1
+            }
+          ]
+        },
+        "eye_l": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 1,
+              "y": 0.1
+            },
+            {
+              "time": 0.18,
+              "x": 1.12,
+              "y": 1.18
+            },
+            {
+              "time": 0.5,
+              "x": 1,
+              "y": 1
+            }
+          ]
+        },
+        "eye_r": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 1,
+              "y": 0.1
+            },
+            {
+              "time": 0.18,
+              "x": 1.12,
+              "y": 1.18
+            },
+            {
+              "time": 0.5,
+              "x": 1,
+              "y": 1
+            }
+          ]
+        }
+      }
+    }
+  }
+}

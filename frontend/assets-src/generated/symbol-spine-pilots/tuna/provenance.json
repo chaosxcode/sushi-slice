@@ -1,0 +1,17 @@
+{
+  "rig": "tuna",
+  "source": "public/assets/symbols/H2.webp",
+  "source_sha256": "7ebef4b0eecb6c412ac4699dc57b89b5db76a606e4fa29ae90c3be3c7e38aae4",
+  "runtime": "Spine 4.2.101 JSON + atlas",
+  "animations": [
+    "assemble",
+    "wiggle"
+  ],
+  "layers": [
+    "rice",
+    "tuna"
+  ],
+  "notes": [
+    "Separate tuna and rice attachments; reveal animation drops and settles the topping."
+  ]
+}

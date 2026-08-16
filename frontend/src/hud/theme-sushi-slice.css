@@ -1,0 +1,162 @@
+/* ============================================================================
+   HACKSAW UI KIT · HUD BAR — THEME: SUSHI SLICE
+   The ONLY file in `hud/` that names a colour. Copied from the Paint
+   Possession worked example and re-valued for this game; `hud.css` and
+   `hud.html` are untouched chrome and must stay that way. If a colour needs
+   changing and there is no token for it here, add the token here and
+   reference it there — never hard-code into the chrome.
+
+   Load AFTER `../TOKENS.css` and `./hud.css`.
+   ============================================================================ */
+
+:root {
+  /* ---- THEME · accents ---------------------------------------------------
+     Two states in the bar need a colour that is not white:
+       WIN readout + a running autoplay  → `--accent-win`
+       a popover toggle with no slashed twin → `--accent-on` (+ its ring)
+     Paint Possession draws both from the mascot art: neon mint and neon
+     yellow. Any two legible hues work; they must survive on painted art. */
+  --accent-win:     #7CFF5A;
+  --accent-on:      #FF2E88;
+  --accent-on-ring: rgba(255, 46, 136, 0.75);
+
+  /* ---- THEME · GET BONUS coin -------------------------------------------
+     The one bespoke element the kit allows (UI-BIBLE §1.7). Three fills and
+     nothing else: rim, face, wordmark ink. Kept flat — no gloss, no gradient,
+     no emoji energy — because the reference coin is flat. */
+  --gold-coin:      #FF2E88;
+  --gold-coin-rim:  #0B0A12;
+  --gold-coin-ink:  #CFF6FF;
+
+  /* ---- THEME · display face ---------------------------------------------
+     Paint Possession ships Anton (SIL OFL 1.1), SUBSET to the ~110 characters
+     the game can draw and served from its own origin: 5.8 KB of woff2, ZERO
+     external requests. It draws the bar's numerals through `.num` and the
+     coin's wordmark; the system stack still owns the labels.
+
+     This is the kit's one typographic DIVERGENCE from the traced reference,
+     and it is deliberate: Anton is more condensed than Saira, so at a matched
+     cap height these readouts are narrower than the reference's. That buys one
+     face across DOM, canvas and in-game signage for 0 KB. If you would rather
+     match the reference exactly, self-host `reference/fonts/Saira-variable.woff2`
+     and point `--font-display` at it instead. */
+  /* This game already self-hosts its own display face ('GDTitle', declared in
+     index.html). Point the bar at that rather than shipping a second one —
+     the kit only needs A display face, not Paint Possession's. */
+  --font-display: 'GDTitle', 'Baloo2', 'Arial Black', Helvetica, sans-serif;
+
+  /* ---- THEME · motion + focus -------------------------------------------
+     The kit's default easing is `--ease-out`; this game uses a longer-tailed
+     curve everywhere, so the HUD borrows it rather than feeling like a
+     different product bolted on. */
+  --ease-ui: cubic-bezier(0.16, 1, 0.3, 1);
+  --ring:    0 0 0 3px rgba(55, 232, 255, 0.55);   /* focus-visible, neon cyan */
+}
+
+/* Numerals must be tabular so money never jitters while it ticks. The display
+   face is a caps-only poster face with lining figures, so it is used for the
+   NUMBERS and the loud type only — never for body copy or labels. */
+.num {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: 'tnum' 1, 'lnum' 1;
+  letter-spacing: 0.01em;
+}
+
+/* An explicit `display:` on an element BEATS the UA's `[hidden]{display:none}`.
+   Without this, the two shared readout slots stay in the layer stack while
+   "hidden". Cheap, and it has bitten this HUD before. */
+[hidden] { display: none !important; }
+
+button:focus-visible,
+[tabindex]:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+/* ---- THEME · bar anchor ---------------------------------------------------
+   The kit centres the landscape cluster on the BOARD (`--frame-x` + half
+   `--frame-w`), which is right for a game whose board sits off-centre. Sushi
+   Slice wants it centred on the SCREEN in both orientations, so the anchor is
+   overridden here rather than in hud.css — the theme loads after the chrome,
+   which is exactly the escape hatch UI-BIBLE §7.1 prescribes for a value the
+   chrome hard-codes.
+
+   Portrait already centres itself: #bar is a 6-column grid spanning the
+   viewport and the SPIN takes `1 / -1` with `justify-self:center`. Only the
+   landscape cluster needs re-anchoring.
+
+   The min/max-width rules still reference --frame-w, so the seat keeps sizing
+   itself to the board; only where it SITS changes. */
+body.landscape #bar {
+  left: 50vw;
+}
+
+/* ---- THEME · portrait bar spans the screen -------------------------------
+   PORTRAIT BUG, fixed here because `hud.css` is untouchable chrome (upstream
+   fix needed in the kit).
+
+   `#controls` is `display:flex` and portrait `#bar` is `position:relative`, so
+   the bar is a FLEX ITEM and shrink-wraps to its content — 335px of a 418px
+   line on a 430px phone. Its six columns are therefore 56px each and the whole
+   cluster hugs the left edge: SPIN lands at 43% of the screen instead of 50%,
+   and BALANCE / autoplay sit in the left two thirds with dead space to their
+   right. (Landscape is unaffected: there `#bar` is absolutely positioned, so
+   flex sizing never applies to it.)
+
+   `flex: 1` makes it fill the line. The six 1fr columns then divide the whole
+   width, which is what puts SPIN (`1 / -1`, justify-self:center) dead-centre of
+   the SCREEN with PLAY AMOUNT under it, BALANCE at 1/6 and autoplay at 6/6 —
+   the geometry the chrome's own comment describes. */
+body:not(.landscape) #bar {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* ---- THEME · SPIN tint ----------------------------------------------------
+   A 15% coral wash over the spin disc so the biggest control on screen carries
+   the game's warm accent instead of reading as plain white/glass. Layered as an
+   overlay on top of whatever face the chrome set (the portrait and landscape
+   faces differ), rather than replacing the background — so the kit keeps owning
+   the disc and this only tints it. */
+.spin::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #f66151;
+  opacity: 0.15;
+  pointer-events: none;
+}
+/* the pseudo-element needs a positioned host, and the glyph must stay on top */
+.spin { position: relative; }
+.spin .ic { position: relative; z-index: 1; }
+/* Portrait carries it 25% heavier: the phone's spin sits on a seat-less bar over
+   the art, so the same 15% wash reads weaker there than it does on the landscape
+   cluster's dark seat. */
+body:not(.landscape) .spin::after { opacity: 0.19; }
+
+/* ---- THEME · TURBO on the bar ---------------------------------------------
+   Mirrors `.autobtn` — same disc, same size — but seated on the LEFT of the
+   spin so the bar reads menu | turbo … spin … autoplay. Not part of the kit's
+   own markup, so it is defined here rather than in the untouched chrome.
+
+   OFF draws the slashed bolt and ON draws the clean one, which is the kit's
+   rule everywhere: state is the GLYPH, never a dimmed colour. */
+.turbobtn {
+  width: var(--auto-d);
+  height: var(--auto-d);
+  border-radius: 50%;
+  grid-area: 1 / 1 / 2 / 2;
+  justify-self: end;
+  align-self: end;
+  background: var(--glass-w);
+}
+.turbobtn .ic { width: 58%; height: 58%; }
+body.landscape .turbobtn { background: none; align-self: center; }
+/* default is OFF: slashed bolt showing */
+.turbobtn .ic-on { display: none; }
+.turbobtn .ic-off { display: block; }
+.turbobtn.on .ic-on { display: block; }
+.turbobtn.on .ic-off { display: none; }
+.turbobtn.on { color: var(--accent-win); }

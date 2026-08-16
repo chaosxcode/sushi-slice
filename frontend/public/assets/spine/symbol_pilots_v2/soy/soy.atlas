@@ -1,0 +1,19 @@
+soy.png
+size: 1024,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+cap
+  rotate: false
+  xy: 373, 3
+  size: 154, 159
+  orig: 154, 159
+  offset: 0, 0
+  index: -1
+fish
+  rotate: false
+  xy: 3, 3
+  size: 367, 355
+  orig: 367, 355
+  offset: 0, 0
+  index: -1

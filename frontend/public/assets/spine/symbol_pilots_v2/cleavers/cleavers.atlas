@@ -1,0 +1,26 @@
+cleavers.png
+size: 1024,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+glint
+  rotate: false
+  xy: 653, 3
+  size: 78, 75
+  orig: 78, 75
+  offset: 0, 0
+  index: -1
+left
+  rotate: false
+  xy: 328, 3
+  size: 322, 450
+  orig: 322, 450
+  offset: 0, 0
+  index: -1
+right
+  rotate: false
+  xy: 3, 3
+  size: 322, 451
+  orig: 322, 451
+  offset: 0, 0
+  index: -1

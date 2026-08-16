@@ -1,0 +1,17 @@
+{
+  "rig": "ikura",
+  "source": "public/assets/symbols/H1.webp",
+  "source_sha256": "6021689758a743a99bbc6c98c65d5e886f2b8e125e3af78cbcbdc1669ce07db2",
+  "runtime": "Spine 4.2.101 JSON + atlas",
+  "animations": [
+    "bubble",
+    "pour"
+  ],
+  "layers": [
+    "bowl",
+    "roe"
+  ],
+  "notes": [
+    "Roe mound and nori bowl are independent attachments; eggs pour in and softly bubble."
+  ]
+}

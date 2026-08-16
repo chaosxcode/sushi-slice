@@ -1,0 +1,18 @@
+{
+  "rig": "chopsticks",
+  "source": "public/assets/symbols/L3.webp",
+  "source_sha256": "37df030ee09d12ca033babee8ae3bab29f3404faff76b79e58e5bd5a81a160b3",
+  "runtime": "Spine 4.2.101 JSON + atlas",
+  "animations": [
+    "drop",
+    "tap"
+  ],
+  "layers": [
+    "sleeve",
+    "stick_a",
+    "stick_b"
+  ],
+  "notes": [
+    "Both chopsticks move independently behind the paper sleeve."
+  ]
+}

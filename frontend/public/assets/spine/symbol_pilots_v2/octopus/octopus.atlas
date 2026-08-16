@@ -1,0 +1,40 @@
+octopus.png
+size: 1024,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+bottom
+  rotate: false
+  xy: 592, 3
+  size: 339, 164
+  orig: 339, 164
+  offset: 0, 0
+  index: -1
+joint_bottom
+  rotate: false
+  xy: 258, 207
+  size: 339, 61
+  orig: 339, 61
+  offset: 0, 0
+  index: -1
+joint_tip
+  rotate: false
+  xy: 3, 207
+  size: 252, 71
+  orig: 252, 71
+  offset: 0, 0
+  index: -1
+middle
+  rotate: false
+  xy: 250, 3
+  size: 339, 175
+  orig: 339, 175
+  offset: 0, 0
+  index: -1
+tip
+  rotate: false
+  xy: 3, 3
+  size: 244, 201
+  orig: 244, 201
+  offset: 0, 0
+  index: -1

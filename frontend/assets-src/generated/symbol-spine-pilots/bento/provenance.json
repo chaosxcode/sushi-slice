@@ -1,0 +1,19 @@
+{
+  "rig": "bento",
+  "source": "public/assets/symbols/SC.webp",
+  "source_sha256": "8eb3450fb49249dac2b9df48f5de3561577d8c99c4ca05dc92eda2b5ccb57895",
+  "runtime": "Spine 4.2.101 JSON + atlas",
+  "animations": [
+    "glimmer",
+    "open"
+  ],
+  "layers": [
+    "case",
+    "food",
+    "lid",
+    "sparkles"
+  ],
+  "notes": [
+    "Case, food, lid, and additive sparkle layer assemble into the scatter."
+  ]
+}

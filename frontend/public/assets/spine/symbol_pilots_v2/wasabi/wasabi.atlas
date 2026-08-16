@@ -1,0 +1,40 @@
+wasabi.png
+size: 1024,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+body
+  rotate: false
+  xy: 3, 3
+  size: 475, 476
+  orig: 475, 476
+  offset: 0, 0
+  index: -1
+eye_l
+  rotate: false
+  xy: 601, 3
+  size: 118, 116
+  orig: 118, 116
+  offset: 0, 0
+  index: -1
+eye_r
+  rotate: false
+  xy: 481, 3
+  size: 117, 125
+  orig: 117, 125
+  offset: 0, 0
+  index: -1
+pupil_l
+  rotate: false
+  xy: 722, 3
+  size: 44, 61
+  orig: 44, 61
+  offset: 0, 0
+  index: -1
+pupil_r
+  rotate: false
+  xy: 769, 3
+  size: 45, 59
+  orig: 45, 59
+  offset: 0, 0
+  index: -1

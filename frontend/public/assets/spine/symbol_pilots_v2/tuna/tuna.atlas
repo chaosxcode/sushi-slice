@@ -1,0 +1,19 @@
+tuna.png
+size: 1024,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+rice
+  rotate: false
+  xy: 480, 3
+  size: 426, 232
+  orig: 426, 232
+  offset: 0, 0
+  index: -1
+tuna
+  rotate: false
+  xy: 3, 3
+  size: 474, 359
+  orig: 474, 359
+  offset: 0, 0
+  index: -1

@@ -1,0 +1,18 @@
+{
+  "rig": "fishbones",
+  "source": "public/assets/symbols/L4.webp",
+  "source_sha256": "eab4c9aac9405cdfbd25c5b54bf74be3cdb099c788d71a05edce1d55872ef216",
+  "runtime": "Spine 4.2.101 JSON + atlas",
+  "animations": [
+    "assemble",
+    "rattle"
+  ],
+  "layers": [
+    "head",
+    "spine",
+    "tail"
+  ],
+  "notes": [
+    "Head, rib cage, and tail are separate chain bones; the tail drives a skeletal rattle."
+  ]
+}

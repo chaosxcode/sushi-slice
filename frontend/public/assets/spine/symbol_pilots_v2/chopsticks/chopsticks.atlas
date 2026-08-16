@@ -1,0 +1,26 @@
+chopsticks.png
+size: 1024,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+sleeve
+  rotate: false
+  xy: 456, 3
+  size: 207, 287
+  orig: 207, 287
+  offset: 0, 0
+  index: -1
+stick_a
+  rotate: false
+  xy: 3, 3
+  size: 235, 468
+  orig: 235, 468
+  offset: 0, 0
+  index: -1
+stick_b
+  rotate: false
+  xy: 241, 3
+  size: 212, 467
+  orig: 212, 467
+  offset: 0, 0
+  index: -1

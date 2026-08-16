@@ -1,0 +1,19 @@
+ikura.png
+size: 1024,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+bowl
+  rotate: false
+  xy: 476, 3
+  size: 475, 266
+  orig: 475, 266
+  offset: 0, 0
+  index: -1
+roe
+  rotate: false
+  xy: 3, 3
+  size: 470, 303
+  orig: 470, 303
+  offset: 0, 0
+  index: -1

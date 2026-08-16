@@ -1,0 +1,11 @@
+{
+  "page_size": [
+    2048,
+    2048
+  ],
+  "mode": "RGBA",
+  "region_count": 54,
+  "letter_region_count": 40,
+  "decorative_region_count": 14,
+  "blank_regions": []
+}

@@ -1,0 +1,18 @@
+{
+  "rig": "tamago",
+  "source": "public/assets/symbols/H5.webp",
+  "source_sha256": "660ca95f9e064dbde2f06fb7c1c0a28c3bb5a83683769f6d1a7f263c924a945a",
+  "runtime": "Spine 4.2.101 JSON + atlas",
+  "animations": [
+    "soft",
+    "wrap"
+  ],
+  "layers": [
+    "egg",
+    "rice",
+    "strap"
+  ],
+  "notes": [
+    "Rice, omelette, and nori strap assemble on three independent bones."
+  ]
+}

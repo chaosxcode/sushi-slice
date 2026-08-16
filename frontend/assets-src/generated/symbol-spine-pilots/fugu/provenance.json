@@ -1,0 +1,19 @@
+{
+  "rig": "fugu",
+  "source": "public/assets/symbols/PP.webp",
+  "source_sha256": "0fbe17dd219ab8efdca989f0058fe712dbe5289616d489c7b0774ab90b07c873",
+  "runtime": "Spine 4.2.101 JSON + atlas",
+  "animations": [
+    "poof",
+    "toxic"
+  ],
+  "layers": [
+    "body",
+    "fin",
+    "fumes",
+    "tail"
+  ],
+  "notes": [
+    "Body, fin, tail, and toxic fume layer animate independently."
+  ]
+}

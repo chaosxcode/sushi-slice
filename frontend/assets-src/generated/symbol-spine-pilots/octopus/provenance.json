@@ -1,0 +1,20 @@
+{
+  "rig": "octopus",
+  "source": "public/assets/symbols/H3.webp",
+  "source_sha256": "8f2528ee7b01613a8bc1ec23b447dfb35dae1a3bc6ef8c4df75d6bef96020d33",
+  "runtime": "Spine 4.2.101 JSON + atlas",
+  "animations": [
+    "snap",
+    "sway"
+  ],
+  "layers": [
+    "bottom",
+    "joint_bottom",
+    "joint_tip",
+    "middle",
+    "tip"
+  ],
+  "notes": [
+    "Three overlapping rigid segments plus two joint covers form a chained arm pilot; editor-weighted mesh is the production upgrade path."
+  ]
+}

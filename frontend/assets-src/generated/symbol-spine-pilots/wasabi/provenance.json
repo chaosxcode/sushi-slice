@@ -1,0 +1,20 @@
+{
+  "rig": "wasabi",
+  "source": "public/assets/symbols/L1.webp",
+  "source_sha256": "d3b9e411e00fdd0829a8c2e5439706f30084eb9c231ec259d0859f13da567b54",
+  "runtime": "Spine 4.2.101 JSON + atlas",
+  "animations": [
+    "alive",
+    "pop"
+  ],
+  "layers": [
+    "body",
+    "eye_l",
+    "eye_r",
+    "pupil_l",
+    "pupil_r"
+  ],
+  "notes": [
+    "Independent eye bones, gaze bones, blink squash, whole-body breathing."
+  ]
+}

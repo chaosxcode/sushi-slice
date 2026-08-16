@@ -1,0 +1,338 @@
+{
+  "skeleton": {
+    "hash": "6e078c3ab8420361",
+    "spine": "4.2.101",
+    "x": -256,
+    "y": -256,
+    "width": 512,
+    "height": 512,
+    "images": "./",
+    "audio": ""
+  },
+  "bones": [
+    {
+      "name": "root",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "body",
+      "x": 0,
+      "y": 0,
+      "parent": "root"
+    },
+    {
+      "name": "fin",
+      "x": -164.0,
+      "y": -16.0,
+      "parent": "body"
+    },
+    {
+      "name": "tail",
+      "x": 146.0,
+      "y": -30.0,
+      "parent": "body"
+    },
+    {
+      "name": "fumes",
+      "x": 0,
+      "y": 0,
+      "parent": "root"
+    }
+  ],
+  "slots": [
+    {
+      "name": "fin",
+      "bone": "fin",
+      "attachment": "fin"
+    },
+    {
+      "name": "body",
+      "bone": "body",
+      "attachment": "body"
+    },
+    {
+      "name": "tail",
+      "bone": "tail",
+      "attachment": "tail"
+    },
+    {
+      "name": "fumes",
+      "bone": "fumes",
+      "attachment": "fumes",
+      "blend": "additive"
+    }
+  ],
+  "skins": [
+    {
+      "name": "default",
+      "attachments": {
+        "body": {
+          "body": {
+            "x": -17.0,
+            "y": -41.0,
+            "width": 364,
+            "height": 394
+          }
+        },
+        "fin": {
+          "fin": {
+            "x": -20.0,
+            "y": 6.5,
+            "width": 82,
+            "height": 101
+          }
+        },
+        "tail": {
+          "tail": {
+            "x": 28.5,
+            "y": -6.0,
+            "width": 97,
+            "height": 160
+          }
+        },
+        "fumes": {
+          "fumes": {
+            "x": -21.0,
+            "y": 169.5,
+            "width": 232,
+            "height": 137
+          }
+        }
+      }
+    }
+  ],
+  "animations": {
+    "poof": {
+      "bones": {
+        "body": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 0.45,
+              "y": 0.45
+            },
+            {
+              "time": 0.22,
+              "x": 1.18,
+              "y": 1.18
+            },
+            {
+              "time": 0.4,
+              "x": 0.94,
+              "y": 0.94
+            },
+            {
+              "time": 0.58,
+              "x": 1,
+              "y": 1
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": -9
+            },
+            {
+              "time": 0.22,
+              "value": 4
+            },
+            {
+              "time": 0.58,
+              "value": 0
+            }
+          ]
+        },
+        "fin": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": -25
+            },
+            {
+              "time": 0.24,
+              "value": 14
+            },
+            {
+              "time": 0.58,
+              "value": 0
+            }
+          ]
+        },
+        "tail": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 28
+            },
+            {
+              "time": 0.24,
+              "value": -16
+            },
+            {
+              "time": 0.58,
+              "value": 0
+            }
+          ]
+        },
+        "fumes": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0,
+              "y": -35
+            },
+            {
+              "time": 0.35,
+              "x": 0,
+              "y": 8
+            },
+            {
+              "time": 0.64,
+              "x": 0,
+              "y": 0
+            }
+          ],
+          "scale": [
+            {
+              "time": 0,
+              "x": 0.2,
+              "y": 0.2
+            },
+            {
+              "time": 0.35,
+              "x": 1.2,
+              "y": 1.2
+            },
+            {
+              "time": 0.64,
+              "x": 1,
+              "y": 1
+            }
+          ]
+        }
+      }
+    },
+    "toxic": {
+      "bones": {
+        "body": {
+          "scale": [
+            {
+              "time": 0,
+              "x": 1,
+              "y": 1
+            },
+            {
+              "time": 1.15,
+              "x": 1.035,
+              "y": 1.035
+            },
+            {
+              "time": 2.3,
+              "x": 1,
+              "y": 1
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": -1
+            },
+            {
+              "time": 1.15,
+              "value": 1
+            },
+            {
+              "time": 2.3,
+              "value": -1
+            }
+          ]
+        },
+        "fin": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": -5
+            },
+            {
+              "time": 0.58,
+              "value": 6
+            },
+            {
+              "time": 1.15,
+              "value": -5
+            },
+            {
+              "time": 1.73,
+              "value": 6
+            },
+            {
+              "time": 2.3,
+              "value": -5
+            }
+          ]
+        },
+        "tail": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 7
+            },
+            {
+              "time": 0.58,
+              "value": -8
+            },
+            {
+              "time": 1.15,
+              "value": 7
+            },
+            {
+              "time": 1.73,
+              "value": -8
+            },
+            {
+              "time": 2.3,
+              "value": 7
+            }
+          ]
+        },
+        "fumes": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0,
+              "y": -2
+            },
+            {
+              "time": 1.15,
+              "x": 0,
+              "y": 6
+            },
+            {
+              "time": 2.3,
+              "x": 0,
+              "y": -2
+            }
+          ],
+          "scale": [
+            {
+              "time": 0,
+              "x": 0.9,
+              "y": 0.9
+            },
+            {
+              "time": 1.15,
+              "x": 1.08,
+              "y": 1.08
+            },
+            {
+              "time": 2.3,
+              "x": 0.9,
+              "y": 0.9
+            }
+          ]
+        }
+      }
+    }
+  }
+}

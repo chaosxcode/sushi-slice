@@ -1,0 +1,33 @@
+fugu.png
+size: 1024,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+body
+  rotate: false
+  xy: 3, 3
+  size: 364, 394
+  orig: 364, 394
+  offset: 0, 0
+  index: -1
+fin
+  rotate: false
+  xy: 705, 3
+  size: 82, 101
+  orig: 82, 101
+  offset: 0, 0
+  index: -1
+fumes
+  rotate: false
+  xy: 470, 3
+  size: 232, 137
+  orig: 232, 137
+  offset: 0, 0
+  index: -1
+tail
+  rotate: false
+  xy: 370, 3
+  size: 97, 160
+  orig: 97, 160
+  offset: 0, 0
+  index: -1
